@@ -46,7 +46,7 @@ utils::globalVariables(c("x", "y", "value", "cls", "grp"))
 #' `species`, `grid`.
 #' @keywords internal
 #' @noRd
-.om_map_input <- function(x, mode = c("suitability", "limiting"),
+.om_map_input <- function(x, mode = c("suitability", "limiting", "confidence"),
                           n_colours = 4, threshold = .OM_LIMITING_THRESHOLD) {
   mode <- match.arg(mode)
 
@@ -86,9 +86,13 @@ utils::globalVariables(c("x", "y", "value", "cls", "grp"))
     r
   }
 
-  if (mode == "suitability") {
-    if (!"suitability" %in% names(df)) cli::cli_abort("{.arg x} has no {.field suitability} column.")
-    v <- ifelse(excluded | insufficient, NA_real_, df$suitability)
+  if (mode %in% c("suitability", "confidence")) {
+    col <- if (mode == "suitability") "suitability" else "confidence"
+    if (!col %in% names(df)) cli::cli_abort("{.arg x} has no {.field {col}} column.")
+    # confidence is defined for insufficient-data cells too (it is why they are
+    # insufficient), so only the suitability surface holds them out
+    hold <- if (mode == "suitability") excluded | insufficient else excluded
+    v <- ifelse(hold, NA_real_, as.numeric(df[[col]]))
     main <- .om_fill(tp, df$lon, df$lat, v, how = "idw")
     lv <- NULL
   } else {
@@ -232,9 +236,10 @@ utils::globalVariables(c("x", "y", "value", "cls", "grp"))
 #' lattice), geom_raster when there are very many cells.
 #' @keywords internal
 #' @noRd
-.om_cell_layer <- function(fr, data, mapping, fill = NULL) {
+.om_cell_layer <- function(fr, data, mapping, fill = NULL, colour = NULL) {
   args <- list(data = data, mapping = mapping)
   if (!is.null(fill)) args$fill <- fill
+  if (!is.null(colour)) { args$colour <- colour; args$linewidth <- 0.3 }
   if (nrow(data) > 3e5) return(do.call(ggplot2::geom_raster, args))
   args$width <- fr$dx
   args$height <- fr$dy
@@ -247,21 +252,31 @@ utils::globalVariables(c("x", "y", "value", "cls", "grp"))
 #' @noRd
 .om_map_ggplot <- function(fr, fill_layer, show_excluded, show_insufficient,
                            scalebar, north, title, subtitle, caption_txt,
-                           base_size, fill_name = NULL) {
+                           base_size, insuf_outline = FALSE) {
 
   p <- ggplot2::ggplot() + fill_layer
 
   nodata_cols <- character(0)
   pal <- .om_palette("classes")
+  key_shape <- integer(0)
   if (isTRUE(show_insufficient) && !is.null(fr$insuf)) {
-    p <- p + .om_cell_layer(fr, fr$insuf, ggplot2::aes(x = x, y = y),
-                                fill = pal[["Insufficient data"]])
-    nodata_cols <- c(nodata_cols, "Insufficient data" = pal[["Insufficient data"]])
+    if (insuf_outline) {
+      p <- p + .om_cell_layer(fr, fr$insuf, ggplot2::aes(x = x, y = y),
+                              fill = NA, colour = "#1a1a1a")
+      nodata_cols <- c(nodata_cols, "Insufficient data (outlined)" = "#1a1a1a")
+      key_shape <- c(key_shape, 0L)
+    } else {
+      p <- p + .om_cell_layer(fr, fr$insuf, ggplot2::aes(x = x, y = y),
+                                  fill = pal[["Insufficient data"]])
+      nodata_cols <- c(nodata_cols, "Insufficient data" = pal[["Insufficient data"]])
+      key_shape <- c(key_shape, 15L)
+    }
   }
   if (isTRUE(show_excluded) && !is.null(fr$excl)) {
     p <- p + .om_cell_layer(fr, fr$excl, ggplot2::aes(x = x, y = y),
                                 fill = pal[["Excluded"]])
     nodata_cols <- c(nodata_cols, "Excluded" = pal[["Excluded"]])
+    key_shape <- c(key_shape, 15L)
   }
 
   # legend entries for the flat overlays: invisible points keyed by colour
@@ -274,7 +289,7 @@ utils::globalVariables(c("x", "y", "value", "cls", "grp"))
       ggplot2::scale_colour_manual(values = nodata_cols, name = "Not scored",
                                    drop = FALSE) +
       ggplot2::guides(colour = ggplot2::guide_legend(order = 2,
-                        override.aes = list(shape = 15, size = 5)))
+                        override.aes = list(shape = key_shape, size = 5)))
   }
 
   if (!is.null(fr$outline)) {
@@ -297,7 +312,7 @@ utils::globalVariables(c("x", "y", "value", "cls", "grp"))
   p + ggplot2::labs(title = title, subtitle = subtitle, caption = caption_txt) +
     ggplot2::theme_minimal(base_size = base_size) +
     ggplot2::theme(panel.grid = ggplot2::element_line(colour = "#e5e8e8", linewidth = 0.2),
-                   plot.caption = ggplot2::element_text(colour = "#5d6d7e", size = base_size * 0.7),
+                   plot.caption = ggplot2::element_text(colour = "#5d6d7e", size = ggplot2::rel(0.7)),
                    plot.title = ggplot2::element_text(face = "bold"),
                    legend.position = "right")
 }
@@ -503,4 +518,183 @@ plot_limiting_map <- function(result,
                       scalebar, north, title, subtitle, cap, base_size)
   if (interactive()) print(p)
   invisible(p)
+}
+
+
+#' Map evidence-weighting confidence
+#'
+#' @description
+#' Maps the per-location `confidence` column (0 to 1) written by
+#' `predict_oyster(weighting = "evidence")`: the share of the species' evidence
+#' weight that was actually observed at each location. Locations the model
+#' declined to classify (`"Insufficient data"`) are outlined, and hard-excluded
+#' cells are drawn solid, as in [plot_suitability_map()].
+#'
+#' Rank-weighted results have no notion of confidence, so this function stops
+#' with a message rather than draw an empty map.
+#'
+#' @inheritParams plot_suitability_map
+#' @param result A [predict_oyster()] result produced with
+#'   `weighting = "evidence"`.
+#'
+#' @return A `ggplot` object (invisibly).
+#' @seealso [plot_suitability_map()]
+#' @export
+plot_confidence_map <- function(result,
+                                show_excluded     = TRUE,
+                                show_insufficient = TRUE,
+                                crs               = "auto",
+                                scalebar          = TRUE,
+                                north             = TRUE,
+                                title             = NULL,
+                                subtitle          = NULL,
+                                caption           = TRUE,
+                                base_size         = 12) {
+  if (!is.data.frame(result) || !"confidence" %in% names(result) ||
+      all(is.na(result$confidence))) {
+    cli::cli_abort(c(
+      "{.arg result} has no confidence values: it is a rank-weighted result.",
+      "i" = "Confidence exists only under evidence weighting. Run {.code predict_oyster(..., weighting = \"evidence\")}."
+    ))
+  }
+  if (!requireNamespace("ggplot2", quietly = TRUE)) {
+    cli::cli_abort("{.fn plot_confidence_map} needs the {.pkg ggplot2} package.")
+  }
+  inp <- .om_map_input(result, "confidence")
+  fr  <- .om_map_frames(inp, crs)
+  if (is.null(fr$main)) cli::cli_abort("Nothing to draw: no non-missing cells.")
+  cp <- .om_palette("confidence")
+
+  fill_layer <- list(
+    .om_cell_layer(fr, fr$main, ggplot2::aes(x = x, y = y, fill = value)),
+    ggplot2::scale_fill_gradientn(
+      colours = cp$colours, values = cp$values, limits = c(0, 1),
+      breaks = cp$values, labels = cp$labels, name = "Confidence",
+      guide = ggplot2::guide_colourbar(order = 1, barheight = 8, ticks.colour = "white"))
+  )
+  cap <- if (isTRUE(caption)) .om_caption(inp$species) else if (is.character(caption)) caption else NULL
+  p <- .om_map_ggplot(fr, fill_layer, show_excluded, show_insufficient,
+                      scalebar, north, title, subtitle, cap, base_size,
+                      insuf_outline = TRUE)
+  if (interactive()) print(p)
+  invisible(p)
+}
+
+
+#' Small-multiple maps of the per-variable scores
+#'
+#' @description
+#' One panel per `score_<variable>` column of a [predict_oyster()] result, all
+#' on the same 0 to 1 scale and the same colour ramp as
+#' [plot_suitability_map()], so panels can be compared directly. Use it to see
+#' which variable is pulling the suitability map down where.
+#'
+#' Regular grids are drawn as tiles; scattered survey points as squares.
+#'
+#' @param result A [predict_oyster()] result.
+#' @param vars Character vector of variables to show, with or without the
+#'   `score_` prefix. `NULL` (default) shows every `score_` column that has
+#'   data.
+#' @param ncol Number of panel columns (default 3).
+#'
+#' @return A `ggplot` object (invisibly).
+#' @seealso [plot_suitability_map()], [variable_impact()]
+#' @export
+plot_variable_scores <- function(result, vars = NULL, ncol = 3) {
+  if (!requireNamespace("ggplot2", quietly = TRUE)) {
+    cli::cli_abort("{.fn plot_variable_scores} needs the {.pkg ggplot2} package.")
+  }
+  if (!all(c("lat", "lon") %in% names(result))) {
+    cli::cli_abort("{.arg result} needs {.field lat} and {.field lon} columns.")
+  }
+  all_cols <- grep("^score_", names(result), value = TRUE)
+  has_data <- all_cols[vapply(all_cols, function(cn) any(!is.na(result[[cn]])), logical(1))]
+  if (is.null(vars)) {
+    cols <- has_data
+  } else {
+    cols <- ifelse(startsWith(vars, "score_"), vars, paste0("score_", vars))
+    bad  <- setdiff(cols, all_cols)
+    if (length(bad) > 0) {
+      cli::cli_abort(c("No score column for: {.val {sub('^score_', '', bad)}}.",
+                       "i" = "Available: {.val {sub('^score_', '', all_cols)}}"))
+    }
+  }
+  if (length(cols) == 0) cli::cli_abort("{.arg result} has no per-variable score columns with data.")
+
+  long <- do.call(rbind, lapply(cols, function(cn) {
+    ok <- !is.na(result[[cn]]) & !is.na(result$lon) & !is.na(result$lat)
+    data.frame(x = result$lon[ok], y = result$lat[ok], value = result[[cn]][ok],
+               variable = sub("^score_", "", cn), stringsAsFactors = FALSE)
+  }))
+  long$variable <- factor(long$variable, levels = sub("^score_", "", cols))
+
+  sp <- .om_palette("suitability")
+  gi <- .om_grid_info(result$lon, result$lat)
+  lat_mid <- mean(range(result$lat, na.rm = TRUE))
+
+  p <- ggplot2::ggplot(long, ggplot2::aes(x = x, y = y, fill = value))
+  p <- if (gi$regular) {
+    p + ggplot2::geom_tile(width = gi$xstep, height = gi$ystep)
+  } else {
+    p + ggplot2::geom_point(shape = 22, size = 1.6, colour = NA)
+  }
+  p +
+    ggplot2::scale_fill_gradientn(
+      colours = sp$colours, values = sp$values, limits = c(0, 1),
+      breaks = sp$values, labels = c("0", "0.20", "0.45", "0.70", "1.00"),
+      name = "Score",
+      guide = ggplot2::guide_colourbar(barheight = 8, ticks.colour = "white")) +
+    ggplot2::facet_wrap(ggplot2::vars(variable), ncol = ncol) +
+    ggplot2::coord_fixed(ratio = 1 / cos(lat_mid * pi / 180), expand = FALSE) +
+    ggplot2::labs(x = "Longitude", y = "Latitude") +
+    ggplot2::theme_minimal(base_size = 10) +
+    ggplot2::theme(strip.text = ggplot2::element_text(face = "bold"),
+                   panel.grid = ggplot2::element_blank(),
+                   axis.text = ggplot2::element_text(size = ggplot2::rel(0.7))) -> p
+  if (interactive()) print(p)
+  invisible(p)
+}
+
+
+#' Save a map at a sensible size for a use
+#'
+#' @description
+#' A thin wrapper over [ggplot2::ggsave()] with a page size and font scale for
+#' each use, so a map made for the screen does not have to be re-tuned for a
+#' poster.
+#'
+#' | preset | size (inches) | font scale |
+#' |---|---|---|
+#' | `"a4"` | 8.27 x 5.85 | 1.0 |
+#' | `"a1_poster_panel"` | 20 x 14 | 2.2 |
+#' | `"slide"` | 13.33 x 7.5 | 1.4 |
+#'
+#' @param p A ggplot object, for example from [plot_suitability_map()].
+#' @param path Output file path (`.png`, `.pdf`, ...).
+#' @param preset One of `"a4"`, `"a1_poster_panel"`, `"slide"`.
+#' @param dpi Resolution in dots per inch (default 300).
+#'
+#' @return `path`, invisibly.
+#' @export
+#' @examples
+#' \donttest{
+#' g <- expand.grid(lon = seq(-9.20, -9.00, by = 0.005),
+#'                  lat = seq(53.10, 53.20, by = 0.005))
+#' g$suitability <- runif(nrow(g)); g$excluded <- FALSE
+#' p <- plot_suitability_map(g)
+#' save_map(p, file.path(tempdir(), "map.png"), preset = "slide", dpi = 100)
+#' }
+save_map <- function(p, path, preset = c("a4", "a1_poster_panel", "slide"), dpi = 300) {
+  preset <- match.arg(preset)
+  if (!requireNamespace("ggplot2", quietly = TRUE)) {
+    cli::cli_abort("{.fn save_map} needs the {.pkg ggplot2} package.")
+  }
+  if (!inherits(p, "ggplot")) cli::cli_abort("{.arg p} must be a ggplot object.")
+  spec <- switch(preset,
+    a4              = list(w = 8.27,  h = 5.85, scale = 1.0),
+    a1_poster_panel = list(w = 20,    h = 14,   scale = 2.2),
+    slide           = list(w = 13.33, h = 7.5,  scale = 1.4))
+  p <- p + ggplot2::theme(text = ggplot2::element_text(size = 12 * spec$scale))
+  ggplot2::ggsave(path, p, width = spec$w, height = spec$h, units = "in", dpi = dpi)
+  invisible(path)
 }
