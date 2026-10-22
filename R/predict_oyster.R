@@ -340,6 +340,7 @@ predict_oyster <- function(data,
     ))
   }
 
+  attr(df, "species") <- species   # read by the map captions
   invisible(df)
 }
 
