@@ -1,3 +1,32 @@
+# oystermapR 1.6.1
+
+## Scoring fixes
+
+Two faults in the optimal-range scorer are corrected. **Suitability scores
+change** for any run that includes `substrate_hardness`, and for any run with
+current velocities above roughly 0.35-0.7 m/s (species-dependent) or below the
+food-delivery minimum. Runs with neither are unchanged.
+
+- `substrate_hardness` was inverted for all 17 species. The profiles give
+  `poor_max` as the top of the *poor* band below `optimal_min`, but the scorer
+  read it as the upper limit, so hardness above `poor_max` (including the whole
+  optimal range) scored 0 and soft ground scored highest. `poor_max` is now used
+  as an upper limit only when it lies above `optimal_max`; below `optimal_min`
+  it is the 0.5 point of the rise from `poor_min` to the optimum.
+- `hard_max`, `tidal_max` and `min_for_food` were ignored for optimal-range
+  variables, so `current_velocity` (all species) and `depth` (`ostrea_angasi`,
+  `crassostrea_iredalei`) cut off well before their stated hard limits. The upper
+  zero point is now `hard_max` when given; `tidal_max` is the 0.5 point on the
+  way down; `min_for_food` is the 0.5 point on the way up from zero.
+- The 0.5 knee values are a modelling convention (expert judgement, as for the
+  other tolerance curves), not fitted to flume or tolerance data.
+- Evidence weighting reweights the same per-variable scores, so it inherits both
+  corrections. Rank weighting on data without these variables is unchanged.
+
+New `tests/testthat/test-tolerance-profiles.R` checks every profile (including
+seasonal overrides) for full score at the optimum, sensible zero points, and
+parameter names the scorer does not read.
+
 # oystermapR 1.6.0
 
 ## Documentation

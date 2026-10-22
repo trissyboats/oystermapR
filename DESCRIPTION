@@ -1,6 +1,6 @@
 Package: oystermapR
 Title: Predict and Map Oyster Growth Suitability from Environmental Data
-Version: 1.6.0
+Version: 1.6.1
 Authors@R:
     person("T", "Tucker", email = "tristantucker48@gmail.com",
            role = c("aut", "cre"),
@@ -10,7 +10,7 @@ Description: Predicts spatial suitability for oyster growth from environmental
     Users supply sensor data from Acoustic Doppler Current Profilers (ADCP),
     Conductivity-Temperature-Depth (CTD) sensors, bathymetric sonar, and
     sidescan sonar, specify a target species, and receive per-location
-    suitability scores, a five-band 'GeoTIFF' heatmap for 'QGIS', contour
+    suitability scores, a seven-band 'GeoTIFF' heatmap for 'QGIS', contour
     lines, and a formatted PDF or HTML report. Supports seventeen species across
     global aquaculture regions, including Ostrea edulis, Magallana gigas,
     Crassostrea virginica, Crassostrea hongkongensis, and thirteen further
