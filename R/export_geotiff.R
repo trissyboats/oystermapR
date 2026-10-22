@@ -53,6 +53,12 @@
 #' @param crs Character. CRS string (default `"EPSG:4326"` -- WGS84). Use a
 #'   projected CRS (e.g. `"EPSG:32630"`) if your coordinates are in metres.
 #' @param overwrite Logical. Overwrite existing file (default `TRUE`).
+#' @param method `"idw"` (default, unchanged from earlier versions), `"grid"` or
+#'   `"auto"`. `"grid"` writes each point's values straight into its cell with
+#'   no interpolation, for results that already sit on a regular lat/lon grid
+#'   (model output, synthetic or regular survey grids); `resolution`, `buffer`
+#'   and the IDW arguments are then ignored. `"auto"` uses `"grid"` when the
+#'   points are regular and `"idw"` otherwise.
 #'
 #' @return The output file path (invisibly). Also writes `.qml` QGIS style
 #'   files alongside the `.tif` automatically.
@@ -73,7 +79,10 @@ export_geotiff <- function(df,
                            buffer       = 0.001,
                            contours     = TRUE,
                            crs          = "EPSG:4326",
-                           overwrite    = TRUE) {
+                           overwrite    = TRUE,
+                           method       = c("idw", "grid", "auto")) {
+
+  method <- match.arg(method)
 
   # ---- Validate ---------------------------------------------------------------
   required_cols <- c("lat", "lon", "suitability", "excluded")
@@ -114,20 +123,19 @@ export_geotiff <- function(df,
     ))
   }
 
+  # ---- Grid or IDW ------------------------------------------------------------
+  use_grid <- FALSE
+  if (method == "grid") {
+    use_grid <- TRUE
+  } else if (method == "auto") {
+    use_grid <- .om_grid_info(df$lon, df$lat)$regular
+  }
+  tp <- if (use_grid) .om_template(df$lon, df$lat, "grid", crs = crs) else NULL
+
   # ---- Auto-calculate IDW search radius if not supplied -----------------------
-  if (is.null(idw_max_dist)) {
-    n_pts    <- nrow(df)
-    # Sample up to 300 points to estimate nearest-neighbour spacing
-    samp_idx <- if (n_pts > 300) sample.int(n_pts, 300) else seq_len(n_pts)
-    s_lon    <- df$lon[samp_idx]
-    s_lat    <- df$lat[samp_idx]
-    nn_dists <- vapply(seq_along(samp_idx), function(i) {
-      dx <- s_lon[i] - s_lon[-i]
-      dy <- s_lat[i] - s_lat[-i]
-      min(sqrt(dx^2 + dy^2))
-    }, numeric(1))
-    med_nn       <- stats::median(nn_dists, na.rm = TRUE)
-    idw_max_dist <- max(0.001, min(0.03, med_nn * 5))
+  if (!use_grid && is.null(idw_max_dist)) {
+    # Samples up to 300 points to estimate nearest-neighbour spacing
+    idw_max_dist <- .idw_auto_radius(df$lon, df$lat)
     cli::cli_inform(
       "  Auto IDW radius: {round(idw_max_dist, 5)}\u00b0 (~{round(idw_max_dist*111000)} m)  [5x median point spacing]"
     )
@@ -141,19 +149,30 @@ export_geotiff <- function(df,
     max(df$lat) + buffer
   )
   r_template <- terra::rast(ext, resolution = resolution, crs = crs)
+  if (use_grid) {
+    r_template <- tp$template
+    resolution <- terra::res(r_template)[1]
+  }
+  grid_fill <- function(v, fun = "max") {
+    .om_fill(tp, df$lon, df$lat, v, how = "cell", fun = fun)
+  }
 
   # ---- IDW interpolation \u2014 Band 1: suitability --------------------------------
-  cli::cli_inform("Interpolating suitability surface (IDW power={idw_power}, radius={round(idw_max_dist,5)}\u00b0)...")
-
-  suit_src  <- df[!insufficient, , drop = FALSE]
-  suit_vals <- .idw_interpolate(
-    pts_lon  = suit_src$lon,
-    pts_lat  = suit_src$lat,
-    values   = suit_src$suitability,
-    rast     = r_template,
-    power    = idw_power,
-    max_dist = idw_max_dist
-  )
+  suit_src <- df[!insufficient, , drop = FALSE]
+  if (use_grid) {
+    cli::cli_inform("Writing gridded suitability surface (no interpolation)...")
+    suit_vals <- terra::values(grid_fill(ifelse(insufficient, NA_real_, df$suitability)))[, 1]
+  } else {
+    cli::cli_inform("Interpolating suitability surface (IDW power={idw_power}, radius={round(idw_max_dist,5)}\u00b0)...")
+    suit_vals <- .idw_interpolate(
+      pts_lon  = suit_src$lon,
+      pts_lat  = suit_src$lat,
+      values   = suit_src$suitability,
+      rast     = r_template,
+      power    = idw_power,
+      max_dist = idw_max_dist
+    )
+  }
 
   suit_rast        <- r_template
   terra::values(suit_rast) <- suit_vals
@@ -179,15 +198,19 @@ export_geotiff <- function(df,
   # Cells close to actual survey points are reliable; cells far away are
   # interpolated and less certain. Load this band in QGIS as a transparency
   # mask to fade out extrapolated areas. Units: metres.
-  cli::cli_inform("Computing uncertainty layer (distance to nearest survey point)...")
-  dist_vals <- .distance_to_nearest_m(
-    pts_lon  = df$lon,
-    pts_lat  = df$lat,
-    rast     = r_template
-  )
-  dist_rast        <- r_template
-  terra::values(dist_rast) <- dist_vals
-  names(dist_rast) <- "dist_to_nearest_m"
+  if (!use_grid) {
+    cli::cli_inform("Computing uncertainty layer (distance to nearest survey point)...")
+    dist_vals <- .distance_to_nearest_m(
+      pts_lon  = df$lon,
+      pts_lat  = df$lat,
+      rast     = r_template
+    )
+    dist_rast        <- r_template
+    terra::values(dist_rast) <- dist_vals
+    names(dist_rast) <- "dist_to_nearest_m"
+  } else {
+    dist_rast <- r_template   # filled cell-for-cell below
+  }
 
   # ---- Band 5: Data layers used (n_layers_scored per point) ------------------
   # Shows how many environmental variables contributed to the score at each
@@ -227,6 +250,28 @@ export_geotiff <- function(df,
                                field = "insufficient_int",
                                fun   = max, na.rm = TRUE)
   names(ins_rast) <- "insufficient_mask"
+
+  # ---- Gridded input: cell-for-cell bands ------------------------------------
+  if (use_grid) {
+    excl_rast <- grid_fill(df$excluded_int);               names(excl_rast) <- "excluded_mask"
+    cnt_rast  <- grid_fill(df$obs_n, "sum");               names(cnt_rast)  <- "n_observations"
+    lyr_rast  <- grid_fill(if ("n_layers_scored" %in% names(df))
+                             as.integer(df$n_layers_scored) else rep(NA_real_, nrow(df)), "min")
+    names(lyr_rast) <- "n_layers_scored"
+    conf_rast <- grid_fill(if ("confidence" %in% names(df)) df$confidence else rep(NA_real_, nrow(df)), "min")
+    names(conf_rast) <- "confidence"
+    ins_rast  <- grid_fill(df$insufficient_int);           names(ins_rast)  <- "insufficient_mask"
+    # Distance: zero on surveyed cells; only the empty cells need computing.
+    dv <- rep(0, terra::ncell(r_template))
+    empty <- which(is.na(terra::values(cnt_rast)[, 1]))
+    if (length(empty) > 0) {
+      xy <- terra::xyFromCell(r_template, empty)
+      dv[empty] <- .distance_m_xy(xy[, 1], xy[, 2], df$lon, df$lat)
+    }
+    dist_rast <- r_template
+    terra::values(dist_rast) <- dv
+    names(dist_rast) <- "dist_to_nearest_m"
+  }
 
   # ---- Stack and write --------------------------------------------------------
   stack <- c(suit_rast, excl_rast, cnt_rast, dist_rast, lyr_rast,
@@ -378,6 +423,18 @@ export_geotiff <- function(df,
 }
 
 
+#' Internal: distance (metres) from arbitrary points to the nearest survey point
+#' (same arithmetic as [.distance_to_nearest_m()], for a vector of cell centres).
+#' @keywords internal
+#' @noRd
+.distance_m_xy <- function(grid_x, grid_y, pts_lon, pts_lat) {
+  m_per_deg <- 111000 * cos(mean(pts_lat) * pi / 180)
+  vapply(seq_along(grid_x), function(i) {
+    min(sqrt((grid_x[i] - pts_lon)^2 + (grid_y[i] - pts_lat)^2)) * m_per_deg
+  }, numeric(1))
+}
+
+
 #' Export optional contour lines as a GeoPackage for QGIS
 #'
 #' @description
@@ -450,19 +507,23 @@ export_qml_style <- function(tif_path) {
 
   qml_path <- sub("\\.tif$", ".qml", tif_path, ignore.case = TRUE)
 
-  qml_content <- '<?xml version="1.0" encoding="UTF-8"?>
+  pal   <- .om_palette("suitability")
+  alpha <- c(0, 225, 235, 245, 255)
+  items <- sprintf(
+    '          <item value="%s" color="%s" label="%s" alpha="%d"/>',
+    format(pal$values, nsmall = 2), pal$colours,
+    c("Very Low / excluded (0)", sprintf("Low (%.2f)", pal$values[2]),
+      sprintf("Moderate (%.2f)", pal$values[3]),
+      sprintf("High (%.2f)", pal$values[4]), "Peak (1.00)"),
+    alpha)
+
+  qml_content <- paste0('<?xml version="1.0" encoding="UTF-8"?>
 <qgis version="3.28" styleCategories="AllStyleCategories">
   <pipe>
     <rasterrenderer opacity="0.85" alphaBand="-1" band="1" type="singlebandpseudocolor" nodataColor="">
       <rastershader>
         <colorrampshader colorRampType="INTERPOLATED" clip="0" classificationMode="1" labelPrecision="2">
-          <item value="0"    color="#ffffff" label="No data"          alpha="0"/>
-          <item value="0.05" color="#ffffcc" label="Very Low (0.05)"  alpha="210"/>
-          <item value="0.20" color="#fed976" label="Low (0.20)"       alpha="225"/>
-          <item value="0.40" color="#fd8d3c" label="Moderate (0.40)"  alpha="235"/>
-          <item value="0.65" color="#e31a1c" label="High (0.65)"      alpha="245"/>
-          <item value="0.85" color="#bd0026" label="Very High (0.85)" alpha="250"/>
-          <item value="1.00" color="#800026" label="Peak (1.00)"      alpha="255"/>
+', paste(items, collapse = "\n"), '
         </colorrampshader>
       </rastershader>
     </rasterrenderer>
@@ -471,21 +532,21 @@ export_qml_style <- function(tif_path) {
   </pipe>
   <blendMode>0</blendMode>
   <layerGeometryType>2</layerGeometryType>
-</qgis>'
+</qgis>')
 
   writeLines(qml_content, qml_path)
 
   # ---- Companion overlay: band 7, the locations left unclassified ------------
   overlay_path <- sub("\\.tif$", "_insufficient.qml", tif_path, ignore.case = TRUE)
 
-  overlay_content <- '<?xml version="1.0" encoding="UTF-8"?>
+  overlay_content <- sprintf('<?xml version="1.0" encoding="UTF-8"?>
 <qgis version="3.28" styleCategories="AllStyleCategories">
   <pipe>
     <rasterrenderer opacity="1" alphaBand="-1" band="7" type="singlebandpseudocolor" nodataColor="">
       <rastershader>
         <colorrampshader colorRampType="EXACT" clip="0" classificationMode="2" labelPrecision="0">
           <item value="0" color="#ffffff" label="Classified"        alpha="0"/>
-          <item value="1" color="#9e9ea0" label="Insufficient data" alpha="200"/>
+          <item value="1" color="%s" label="Insufficient data" alpha="200"/>
         </colorrampshader>
       </rastershader>
     </rasterrenderer>
@@ -494,7 +555,7 @@ export_qml_style <- function(tif_path) {
   </pipe>
   <blendMode>0</blendMode>
   <layerGeometryType>2</layerGeometryType>
-</qgis>'
+</qgis>', .om_palette("classes")[["Insufficient data"]])
 
   writeLines(overlay_content, overlay_path)
 
