@@ -12,7 +12,7 @@
 #'
 #' @param topic Character. Optionally focus on a specific topic:
 #'   `"sensors"`, `"merge"`, `"tides"`, `"predict"`, `"weighting"`,
-#'   `"qgis"`, `"species"`. Default `NULL` prints the full guide.
+#'   `"qgis"`, `"mapping"`, `"species"`. Default `NULL` prints the full guide.
 #'
 #' @return Called for its side-effect (console output). Returns `invisible(NULL)`.
 #' @export
@@ -21,10 +21,11 @@
 #' oystermapR_help("sensors")         # sensor ingestion only
 #' oystermapR_help("weighting")       # rank vs evidence weighting
 #' oystermapR_help("qgis")            # QGIS output only
+#' oystermapR_help("mapping")         # maps drawn in R
 oystermapR_help <- function(topic = NULL) {
 
   valid_topics <- c("sensors", "merge", "tides", "predict", "weighting",
-                    "qgis", "species")
+                    "qgis", "mapping", "species")
 
   if (!is.null(topic)) {
     topic <- tolower(trimws(topic))
@@ -295,6 +296,27 @@ oystermapR_help <- function(topic = NULL) {
     ))
     cli::cli_inform(" ")
 
+    cli::cli_rule()
+  }
+
+  # ---- Mapping in R ------------------------------------------------------------
+  if (show_all || topic == "mapping") {
+    cli::cli_h2("Maps without QGIS")
+
+    cli::cli_inform(c(
+      "  p <- plot_suitability_map(result)            # continuous or style = \"classes\"",
+      "  p <- plot_limiting_map(result)               # first limiting variable",
+      "  ggplot2::ggsave(\"map.png\", p, width = 8, height = 5.5, dpi = 300)",
+      " ",
+      "  r <- as_suitability_raster(result)           # any result column as a SpatRaster",
+      "  export_geotiff(result, \"map.tif\", method = \"grid\")   # regular grids, no IDW",
+      "  export_limiting_raster(result, \"map_limiting.tif\")     # categorical GeoTIFF + QML",
+      " ",
+      "Maps are projected to the local UTM zone (axes in km), draw excluded and",
+      "insufficient-data cells with their own legend entries, and add a scale bar",
+      "and north arrow. Colours are shared with the QGIS styles and the PDF report.",
+      " "
+    ))
     cli::cli_rule()
   }
 

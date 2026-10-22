@@ -1,3 +1,27 @@
+# oystermapR (development version)
+
+## Mapping (planned for 1.7.0)
+
+- New `plot_suitability_map()` and `plot_limiting_map()` draw publication-ready
+  maps without hand-written plotting code or QGIS: local-UTM projection with
+  axes in km, hard-excluded and insufficient-data cells with their own legend
+  entries, a data-extent outline, and an in-house scale bar and north arrow
+  (no new dependencies; ggplot2 stays in Suggests, with a `terra::plot()`
+  fallback).
+- New `as_suitability_raster()` turns any result column into a `SpatRaster`,
+  building regular lat/lon grids cell for cell and interpolating scattered
+  points with the existing IDW. Categorical columns return factor rasters.
+- `export_geotiff()` gains `method = c("idw", "grid", "auto")`. The default is
+  unchanged; `"grid"` writes cell values with no interpolation. The seven-band
+  contract is unchanged.
+- New `export_limiting_raster()` writes a categorical GeoTIFF of the first
+  limiting variable, with a raster attribute table and a matching `.qml`.
+- One palette source (`R/map_palettes.R`) now feeds the QGIS styles, the new
+  maps and the PDF report. The QGIS ramp's stops and labels now sit at the real
+  class breaks (0.20, 0.45, 0.70); they previously read 0.40 and 0.65.
+- Results from `predict_oyster()` now carry a `"species"` attribute, used for
+  map captions.
+
 # oystermapR 1.6.1
 
 ## Scoring fixes

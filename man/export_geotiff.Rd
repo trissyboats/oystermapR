@@ -13,7 +13,8 @@ export_geotiff(
   buffer = 0.001,
   contours = TRUE,
   crs = "EPSG:4326",
-  overwrite = TRUE
+  overwrite = TRUE,
+  method = c("idw", "grid", "auto")
 )
 }
 \arguments{
@@ -51,6 +52,13 @@ lines as a GeoPackage alongside the GeoTIFF using \code{\link[=export_contours]{
 projected CRS (e.g. \code{"EPSG:32630"}) if your coordinates are in metres.}
 
 \item{overwrite}{Logical. Overwrite existing file (default \code{TRUE}).}
+
+\item{method}{\code{"idw"} (default, unchanged from earlier versions), \code{"grid"} or
+\code{"auto"}. \code{"grid"} writes each point's values straight into its cell with
+no interpolation, for results that already sit on a regular lat/lon grid
+(model output, synthetic or regular survey grids); \code{resolution}, \code{buffer}
+and the IDW arguments are then ignored. \code{"auto"} uses \code{"grid"} when the
+points are regular and \code{"idw"} otherwise.}
 }
 \value{
 The output file path (invisibly). Also writes \code{.qml} QGIS style
