@@ -19,6 +19,17 @@
 - One palette source (`R/map_palettes.R`) now feeds the QGIS styles, the new
   maps and the PDF report. The QGIS ramp's stops and labels now sit at the real
   class breaks (0.20, 0.45, 0.70); they previously read 0.40 and 0.65.
+- New `plot_variable_scores()` (small multiples of the `score_<variable>`
+  columns on a shared 0-1 scale), `plot_confidence_map()` (evidence weighting;
+  insufficient-data cells outlined; errors on rank-weighted results) and
+  `save_map()` (A4, A1 poster panel and slide presets).
+- `generate_summary_pdf()` page 2 now draws dense (over 500 locations) or
+  regular-grid results with `plot_suitability_map()` instead of 2D binning plus
+  a circle on every point.
+- `plot_tolerance()`: zone labels no longer overlap or clip at narrow widths;
+  zones beyond the zero points read "excluded" only where the species has a real
+  exclusion limit and "score 0" otherwise; and the plotted curve now uses the
+  same zero points as the scorer (so `hard_max` and `tidal_max` appear).
 - Results from `predict_oyster()` now carry a `"species"` attribute, used for
   map captions.
 

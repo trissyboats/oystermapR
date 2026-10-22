@@ -331,6 +331,64 @@ variables were scored are visually distinguishable from cells with full data.
 
 ---
 
+## Making maps in R
+
+You do not need QGIS or hand-written plotting code to get a map you can put in
+a report or on a poster. Every map function below reads its colours from one
+palette, so the figures, the QGIS styles and the PDF report agree.
+
+```{r maps-basic}
+# Suitability: projected to the local UTM zone, axes in km, scale bar and north
+# arrow drawn for you. Hard-excluded cells are solid slate; cells the model
+# declined to classify are light grey. Both have legend entries.
+p <- plot_suitability_map(result, title = "Example Bay: flat oyster suitability")
+ggplot2::ggsave("suitability.png", p, width = 8, height = 5.5, dpi = 300)
+
+# The four classes instead of the continuous ramp
+plot_suitability_map(result, style = "classes")
+```
+
+Which variable is holding the score down, and where?
+
+```{r maps-limiting}
+# First variable in limiting_factors at each location. The four commonest get a
+# colourblind-checked colour each; the rest are folded into one "Other (...)".
+plot_limiting_map(result)
+
+# Every per-variable score on one shared 0-1 scale
+plot_variable_scores(result)
+```
+
+Under evidence weighting (Step 13) there is also a confidence map. Locations
+below the confidence floor are outlined:
+
+```{r maps-confidence}
+plot_confidence_map(result_ev)
+```
+
+Results that sit on a regular grid, such as model output or a synthetic grid,
+are drawn cell for cell. Scattered survey points are interpolated with the same
+inverse-distance weighting as the GeoTIFF export. The same choice is available
+when exporting:
+
+```{r maps-export}
+# Regular grid: write cell values straight into the raster, no interpolation
+export_geotiff(result, "example_bay.tif", method = "grid")
+
+# A separate categorical GeoTIFF of the limiting variable, with a matching QML
+export_limiting_raster(result, "example_bay_limiting.tif")
+
+# Any result column as a terra SpatRaster, and a map straight from a GeoTIFF
+r <- as_suitability_raster(result, "suitability")
+plot_suitability_map("example_bay.tif", style = "classes")
+```
+
+`save_map()` saves at a sensible size for the use:
+
+```{r maps-save}
+save_map(p, "poster_panel.png", preset = "a1_poster_panel")
+```
+
 ## Inspecting component scores
 
 The result dataframe includes a `score_<variable>` column for every variable
