@@ -198,3 +198,76 @@ test_that("plot_suitability_map reads an exported GeoTIFF", {
   expect_s3_class(plot_suitability_map(tif, style = "classes"), "ggplot")
   expect_s3_class(plot_suitability_map(terra::rast(tif)), "ggplot")
 })
+
+# ---- P2 ---------------------------------------------------------------------
+
+test_that("plot_confidence_map needs evidence-mode results", {
+  skip_if_not_installed("ggplot2")
+  g <- .map_grid_result()
+  expect_error(plot_confidence_map(g), "rank-weighted")
+  ge <- .map_grid_result(evidence = TRUE)
+  p <- plot_confidence_map(ge)
+  expect_s3_class(p, "ggplot")
+  expect_error(suppressWarnings(ggplot2::ggsave(tempfile(fileext = ".png"), p,
+                                                width = 5, height = 4, dpi = 72)), NA)
+})
+
+test_that("plot_variable_scores draws one panel per score column on a shared scale", {
+  skip_if_not_installed("ggplot2")
+  g <- .map_grid_result()
+  g$score_depth <- g$suitability
+  g$score_salinity <- rev(g$suitability)
+  g$score_ph <- NA_real_
+  p <- plot_variable_scores(g)
+  expect_s3_class(p, "ggplot")
+  expect_setequal(levels(p$data$variable), c("depth", "salinity"))
+  expect_equal(p$scales$get_scales("fill")$limits, c(0, 1))
+  p2 <- plot_variable_scores(g, vars = "depth", ncol = 1)
+  expect_equal(levels(p2$data$variable), "depth")
+  expect_error(plot_variable_scores(g, vars = "nope"), "No score column")
+  expect_error(suppressWarnings(ggplot2::ggsave(tempfile(fileext = ".png"), p,
+                                                width = 6, height = 4, dpi = 72)), NA)
+})
+
+test_that("save_map writes at preset sizes", {
+  skip_if_not_installed("ggplot2")
+  p <- plot_suitability_map(.map_grid_result())
+  for (pr in c("a4", "slide")) {
+    f <- tempfile(fileext = ".png")
+    expect_equal(save_map(p, f, preset = pr, dpi = 50), f)
+    expect_true(file.exists(f))
+  }
+  expect_equal(terra::ncol(suppressWarnings(terra::rast(f))), round(13.33 * 50), tolerance = 0.01)
+  expect_error(save_map("x", tempfile()), "ggplot")
+})
+
+test_that("plot_tolerance labels: 'excluded' only for real exclusions, renders at width 5", {
+  skip_if_not_installed("ggplot2")
+  tol <- get_species_tolerances("ostrea_edulis")
+  prm <- tol$scored$salinity
+  z_none <- oystermapR:::.tolerance_zones(prm, 0, 50, NULL)
+  expect_false(any(vapply(z_none, function(z) z$label, "") == "excluded"))
+  expect_true("score 0" %in% vapply(z_none, function(z) z$label, ""))
+  z_ex <- oystermapR:::.tolerance_zones(prm, 0, 50, list(min = 10, max = 40))
+  expect_equal(sum(vapply(z_ex, function(z) z$label, "") == "excluded"), 2)
+
+  # the plotted curve uses the same bounds as the scorer (hard_max, tidal_max)
+  cv <- tol$scored$current_velocity
+  xr <- oystermapR:::.tolerance_x_range(cv)
+  expect_gt(xr$hi, cv$hard_max)
+
+  f <- tempfile(fileext = ".png")
+  p <- suppressWarnings(plot_tolerance("ostrea_edulis", "salinity"))
+  expect_error(suppressWarnings(ggplot2::ggsave(f, p, width = 5, height = 4, dpi = 72)), NA)
+})
+
+test_that("generate_summary_pdf renders a dense regular grid", {
+  skip_if_not_installed("ggplot2")
+  g <- .map_grid_result(n_lon = 30, n_lat = 20)   # 600 cells, regular
+  g$data_completeness <- 1
+  expect_gt(nrow(g), 500)
+  out <- tempfile(fileext = ".pdf")
+  suppressWarnings(suppressMessages(
+    generate_summary_pdf(g, out, species = "ostrea_edulis", open = FALSE)))
+  expect_true(file.exists(out) && file.size(out) > 1000)
+})
