@@ -8,6 +8,28 @@ NULL
 .OM_CLASS_BREAKS <- c(Low = 0.20, Moderate = 0.45, High = 0.70)
 .OM_LIMITING_THRESHOLD <- 0.65
 
+# Zero points and 0.5 knees of an optimal_range / seasonal profile. Shared by
+# .score_numeric() and plot_tolerance() so the plotted curve is the scored one.
+#   poor_max is the top of the low-side poor band when it sits below
+#   optimal_min (substrate_hardness); only above optimal_max is it an upper
+#   limit. min_for_food is the lower knee for flow-type variables, tidal_max the
+#   upper one.
+.om_bounds <- function(params) {
+  opt_min <- params$optimal_min
+  opt_max <- params$optimal_max
+  rng     <- opt_max - opt_min
+  poor_max_hi <- if (!is.null(params$poor_max) && params$poor_max > opt_max) params$poor_max else NULL
+  poor_max_lo <- if (!is.null(params$poor_max) && params$poor_max < opt_min) params$poor_max else NULL
+  list(
+    lo      = params$poor_min %||% params$acceptable_min %||%
+              (if (!is.null(params$min_for_food)) 0 else opt_min - rng),
+    abs_hi  = params$hard_max %||% params$absolute_max %||% params$acceptable_max %||%
+              poor_max_hi %||% (opt_max + rng),
+    knee_lo = params$min_for_food %||% poor_max_lo,
+    knee_hi = params$tidal_max
+  )
+}
+
 #' Score a single numeric variable against an optimal-range definition
 #'
 #' @param x Numeric value to score.
@@ -22,20 +44,11 @@ NULL
   if (type %in% c("optimal_range", "seasonal")) {
     opt_min  <- params$optimal_min
     opt_max  <- params$optimal_max
-    rng      <- opt_max - opt_min
-
-    # poor_max is the top of the low-side poor band when it sits below
-    # optimal_min (substrate_hardness); only above optimal_max is it an upper
-    # limit. min_for_food is the lower knee for flow-type variables.
-    poor_max_hi <- if (!is.null(params$poor_max) && params$poor_max > opt_max) params$poor_max else NULL
-    poor_max_lo <- if (!is.null(params$poor_max) && params$poor_max < opt_min) params$poor_max else NULL
-
-    lo      <- params$poor_min %||% params$acceptable_min %||%
-               (if (!is.null(params$min_for_food)) 0 else opt_min - rng)
-    abs_hi  <- params$hard_max %||% params$absolute_max %||% params$acceptable_max %||%
-               poor_max_hi %||% (opt_max + rng)
-    knee_lo <- params$min_for_food %||% poor_max_lo
-    knee_hi <- params$tidal_max
+    b       <- .om_bounds(params)
+    lo      <- b$lo
+    abs_hi  <- b$abs_hi
+    knee_lo <- b$knee_lo
+    knee_hi <- b$knee_hi
 
     if (x < lo || x > abs_hi) return(0)
     if (x >= opt_min && x <= opt_max) return(1)
