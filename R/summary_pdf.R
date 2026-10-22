@@ -230,7 +230,21 @@ generate_summary_pdf <- function(result,
     n_pts  <- nrow(scored_map)
     n_bins <- min(40, max(8, round(sqrt(n_pts) * 1.5)))
 
-    p_heat <- ggplot2::ggplot(scored_map,
+    # Dense or regular-grid results: 2D binning capped at 40 bins plus a circle
+    # on every point is unreadable, so draw the cells themselves.
+    use_map <- nrow(map_df) > 500 ||
+      isTRUE(.om_grid_info(map_df$lon, map_df$lat)$regular)
+
+    p_heat <- if (use_map) {
+      plot_suitability_map(
+        result, style = "continuous",
+        title    = paste0(tol$common_name, .g(" \u2014 Suitability Heatmap")),
+        subtitle = paste0(n_pts, .g(" scored locations  \u00b7  "),
+                          format(Sys.Date(), "%d %B %Y")),
+        caption  = paste0("Species: ", tol$latin_name,
+                          .g("  \u00b7  oystermapR "), utils::packageVersion("oystermapR")),
+        base_size = 10)
+    } else ggplot2::ggplot(scored_map,
                               ggplot2::aes(x = lon, y = lat)) +
       # Continuous heatmap surface via 2D binning
       ggplot2::stat_summary_2d(
@@ -249,7 +263,7 @@ generate_summary_pdf <- function(result,
         guide   = ggplot2::guide_colorbar(barheight = 10, barwidth = 0.8,
                                           ticks = TRUE, ticks.colour = "white")
       ) +
-      # Survey point overlay
+      # Survey point overlay (outlines only while they stay legible)
       ggplot2::geom_point(
         ggplot2::aes(colour = suitability_class),
         size = 2.5, alpha = 0.85, shape = 21,
