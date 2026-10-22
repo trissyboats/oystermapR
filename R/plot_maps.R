@@ -340,7 +340,7 @@ utils::globalVariables(c("x", "y", "value", "cls", "grp"))
 #' report.
 #'
 #' The ggplot object is returned invisibly so it can be passed to
-#' [ggplot2::ggsave()] or [save_map()]; at the console it is also printed.
+#' [ggplot2::ggsave()]; at the console it is also printed.
 #' Without \pkg{ggplot2} the function falls back to [terra::plot()] with the
 #' same palette and returns `NULL` invisibly.
 #'
@@ -362,7 +362,7 @@ utils::globalVariables(c("x", "y", "value", "cls", "grp"))
 #' @param base_size Base font size passed to the ggplot theme (default 12).
 #'
 #' @return A `ggplot` object (invisibly).
-#' @seealso [plot_limiting_map()], [as_suitability_raster()], [save_map()]
+#' @seealso [plot_limiting_map()], [as_suitability_raster()]
 #' @export
 #' @examples
 #' \donttest{
