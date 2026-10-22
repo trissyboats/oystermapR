@@ -164,7 +164,7 @@ plot_tolerance <- function(species,
   # ---- Zone shading (from base params) ----------------------------------------
   bp <- base_params
   if (!is.null(bp$type) && bp$type == "seasonal") bp$type <- "optimal_range"
-  zones  <- .tolerance_zones(bp, x_lo, x_hi)
+  zones  <- .tolerance_zones(bp, x_lo, x_hi, tol$exclusions[[variable]])
 
   # ---- Auto title and x label -------------------------------------------------
   auto_title <- title %||% paste0(sp_label, " -- ", variable, " tolerance")
@@ -222,22 +222,28 @@ plot_tolerance <- function(species,
     for (nm in names(excl_vals)) {
       v <- excl_vals[[nm]]
       if (v >= x_lo && v <= x_hi) {
+        right_half <- v > (x_lo + x_hi) / 2
         p <- p + ggplot2::geom_vline(xintercept = v,
                colour = "#c0392b", linetype = "dashed", linewidth = 0.8) +
           ggplot2::annotate("text", x = v, y = 0.05,
                label = paste0("excl. ", nm, " (", v, ")"),
-               hjust = -0.05, size = 3, colour = "#c0392b")
+               hjust = if (right_half) 1.05 else -0.05, size = 2.8,
+               colour = "#c0392b")
       }
     }
 
-    # Zone labels at top
+    # Zone labels at top. Zones too narrow to hold their label are left
+    # unlabelled (the shading still shows them), and the text is not allowed to
+    # overlap its neighbours.
+    span <- x_hi - x_lo
     for (z in zones) {
-      mid_x <- (z$xmin + z$xmax) / 2
-      if (mid_x >= x_lo && mid_x <= x_hi && nchar(z$label) > 0) {
+      w     <- min(z$xmax, x_hi) - max(z$xmin, x_lo)
+      mid_x <- (max(z$xmin, x_lo) + min(z$xmax, x_hi)) / 2
+      if (w > 0.14 * span && nchar(z$label) > 0) {
         p <- p + ggplot2::annotate("text",
                x = mid_x, y = 0.97,
                label = z$label, size = 2.8,
-               colour = "#444444", alpha = 0.8)
+               colour = "#444444", alpha = 0.8, check_overlap = TRUE)
       }
     }
 
@@ -245,13 +251,15 @@ plot_tolerance <- function(species,
       ggplot2::scale_y_continuous(limits = c(0, 1),
                                   breaks = seq(0, 1, 0.2),
                                   expand = ggplot2::expansion(mult = c(0, 0.03))) +
-      ggplot2::labs(title = auto_title,
-                    x = x_label,
+      ggplot2::labs(title = paste(strwrap(auto_title, 48), collapse = "\n"),
+                    x = paste(strwrap(x_label, 55), collapse = "\n"),
                     y = "Suitability score [0 - 1]") +
       ggplot2::theme_minimal(base_size = 12) +
       ggplot2::theme(
         plot.title   = ggplot2::element_text(face = "bold"),
-        panel.grid.minor = ggplot2::element_blank()
+        plot.title.position = "plot",
+        panel.grid.minor = ggplot2::element_blank(),
+        legend.position  = "bottom"
       )
 
     print(p)
@@ -291,10 +299,9 @@ utils::globalVariables(c("category", "x", "score", "season"))
 .tolerance_x_range <- function(params) {
   type <- params$type %||% "optimal_range"
   if (type %in% c("optimal_range", "seasonal")) {
-    lo_raw <- params$poor_min %||% params$acceptable_min %||%
-              (params$optimal_min - (params$optimal_max - params$optimal_min))
-    hi_raw <- params$absolute_max %||% params$acceptable_max %||%
-              (params$optimal_max + (params$optimal_max - params$optimal_min))
+    b      <- .om_bounds(params)
+    lo_raw <- b$lo
+    hi_raw <- b$abs_hi
   } else {
     lo_raw <- 0
     hi_raw <- params$hard_max %||% params$poor_max %||% (params$optimal_max * 2)
@@ -305,23 +312,29 @@ utils::globalVariables(c("category", "x", "score", "season"))
 
 
 #' @keywords internal
-.tolerance_zones <- function(params, x_lo, x_hi) {
+.tolerance_zones <- function(params, x_lo, x_hi, exclusions = NULL) {
   type <- params$type %||% "optimal_range"
 
+  # Beyond the zero points the score is 0. It is only "excluded" when the
+  # species really has a hard exclusion limit on that side.
+  lo_lab <- if (!is.null(exclusions$min)) "excluded" else "score 0"
+  hi_lab <- if (!is.null(exclusions$max)) "excluded" else "score 0"
+  lo_fill <- if (!is.null(exclusions$min)) "#d73027" else "#bdbdbd"
+  hi_fill <- if (!is.null(exclusions$max)) "#d73027" else "#bdbdbd"
+
   if (type %in% c("optimal_range", "seasonal")) {
-    lo      <- params$poor_min %||% params$acceptable_min %||%
-               (params$optimal_min - (params$optimal_max - params$optimal_min))
-    hi      <- params$absolute_max %||% params$acceptable_max %||%
-               (params$optimal_max + (params$optimal_max - params$optimal_min))
+    b       <- .om_bounds(params)
+    lo      <- b$lo
+    hi      <- b$abs_hi
     opt_min <- params$optimal_min
     opt_max <- params$optimal_max
 
     list(
-      list(xmin = x_lo,    xmax = lo,      fill = "#d73027", label = "excluded"),
-      list(xmin = lo,      xmax = opt_min, fill = "#fc8d59", label = "poor -> acceptable"),
+      list(xmin = x_lo,    xmax = lo,      fill = lo_fill,   label = lo_lab),
+      list(xmin = lo,      xmax = opt_min, fill = "#fc8d59", label = "poor"),
       list(xmin = opt_min, xmax = opt_max, fill = "#1a9850", label = "optimal"),
-      list(xmin = opt_max, xmax = hi,      fill = "#fc8d59", label = "acceptable -> poor"),
-      list(xmin = hi,      xmax = x_hi,   fill = "#d73027", label = "excluded")
+      list(xmin = opt_max, xmax = hi,      fill = "#fc8d59", label = "poor"),
+      list(xmin = hi,      xmax = x_hi,    fill = hi_fill,   label = hi_lab)
     )
   } else {
     # threshold_decay
@@ -330,7 +343,7 @@ utils::globalVariables(c("category", "x", "score", "season"))
     list(
       list(xmin = x_lo,    xmax = opt_max,  fill = "#1a9850", label = "optimal"),
       list(xmin = opt_max, xmax = hard_max, fill = "#fc8d59", label = "declining"),
-      list(xmin = hard_max, xmax = x_hi,   fill = "#d73027", label = "excluded")
+      list(xmin = hard_max, xmax = x_hi,    fill = hi_fill,   label = hi_lab)
     )
   }
 }
