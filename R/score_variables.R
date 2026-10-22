@@ -16,14 +16,38 @@ NULL
   if (type %in% c("optimal_range", "seasonal")) {
     opt_min  <- params$optimal_min
     opt_max  <- params$optimal_max
-    lo       <- params$poor_min       %||% params$acceptable_min  %||% (opt_min - (opt_max - opt_min))
-    hi       <- params$acceptable_max %||% params$poor_max        %||% (opt_max + (opt_max - opt_min))
-    abs_hi   <- params$absolute_max   %||% hi
+    rng      <- opt_max - opt_min
+
+    # poor_max is the top of the low-side poor band when it sits below
+    # optimal_min (substrate_hardness); only above optimal_max is it an upper
+    # limit. min_for_food is the lower knee for flow-type variables.
+    poor_max_hi <- if (!is.null(params$poor_max) && params$poor_max > opt_max) params$poor_max else NULL
+    poor_max_lo <- if (!is.null(params$poor_max) && params$poor_max < opt_min) params$poor_max else NULL
+
+    lo      <- params$poor_min %||% params$acceptable_min %||%
+               (if (!is.null(params$min_for_food)) 0 else opt_min - rng)
+    abs_hi  <- params$hard_max %||% params$absolute_max %||% params$acceptable_max %||%
+               poor_max_hi %||% (opt_max + rng)
+    knee_lo <- params$min_for_food %||% poor_max_lo
+    knee_hi <- params$tidal_max
 
     if (x < lo || x > abs_hi) return(0)
     if (x >= opt_min && x <= opt_max) return(1)
-    if (x < opt_min) return(max(0, (x - lo)     / (opt_min - lo)))
-    return(          max(0, (abs_hi - x) / (abs_hi - opt_max)))
+
+    if (x < opt_min) {
+      if (!is.null(knee_lo) && knee_lo > lo && knee_lo < opt_min) {
+        if (x < knee_lo) return(max(0, 0.5 * (x - lo) / (knee_lo - lo)))
+        return(0.5 + 0.5 * (x - knee_lo) / (opt_min - knee_lo))
+      }
+      return(max(0, (x - lo) / (opt_min - lo)))
+    }
+
+    # Upper side: 1 at optimal_max, 0.5 at tidal_max (if given), 0 at abs_hi.
+    if (!is.null(knee_hi) && knee_hi > opt_max && knee_hi < abs_hi) {
+      if (x <= knee_hi) return(1 - 0.5 * (x - opt_max) / (knee_hi - opt_max))
+      return(max(0, 0.5 * (abs_hi - x) / (abs_hi - knee_hi)))
+    }
+    return(max(0, (abs_hi - x) / (abs_hi - opt_max)))
 
   } else if (type == "threshold_decay") {
     opt_max  <- params$optimal_max

@@ -27,7 +27,7 @@ content and does not appear for packages checked on CRAN's Linux machines.
 
 ## Submission notes
 
-This is version 1.6.0, an update to the version currently on CRAN.
+This is version 1.6.1, a patch release fixing scoring errors in the optimal-range scorer (substrate_hardness inverted; hard_max, tidal_max and min_for_food ignored). See NEWS.md.
 
 This submission replaces an earlier, unprocessed submission of the same version. The only difference is documentation wording: the weighting is now described as rank-reciprocal weighting rather than "AHP", because no pairwise-comparison matrices or consistency ratio are computed. No code behaviour changed.
 
