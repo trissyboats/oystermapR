@@ -2,6 +2,12 @@
 #' @importFrom utils read.csv
 NULL
 
+# Shared constants: class breaks used by score_locations() and a variable is
+# "limiting" when its score is below .OM_LIMITING_THRESHOLD. Maps and exports
+# read these rather than carrying second copies.
+.OM_CLASS_BREAKS <- c(Low = 0.20, Moderate = 0.45, High = 0.70)
+.OM_LIMITING_THRESHOLD <- 0.65
+
 #' Score a single numeric variable against an optimal-range definition
 #'
 #' @param x Numeric value to score.
@@ -241,7 +247,7 @@ NULL
   sorted_idx <- order(weighted_contributions)
   top_limit  <- sorted_idx[seq_len(min(3, length(sorted_idx)))]
   # Only flag variables that are actually dragging the score (score < 0.65)
-  top_limit  <- top_limit[var_scores[top_limit] < 0.65]
+  top_limit  <- top_limit[var_scores[top_limit] < .OM_LIMITING_THRESHOLD]
   limiting   <- if (length(top_limit) > 0) names(var_scores)[top_limit] else NA_character_
 
   list(
@@ -300,9 +306,9 @@ score_locations <- function(df, tolerances, verbose = FALSE) {
 
   df$suitability_class <- dplyr::case_when(
     df$excluded             ~ "Excluded",
-    df$suitability >= 0.70  ~ "High",
-    df$suitability >= 0.45  ~ "Moderate",
-    df$suitability >= 0.20  ~ "Low",
+    df$suitability >= .OM_CLASS_BREAKS[["High"]]     ~ "High",
+    df$suitability >= .OM_CLASS_BREAKS[["Moderate"]] ~ "Moderate",
+    df$suitability >= .OM_CLASS_BREAKS[["Low"]]      ~ "Low",
     TRUE                    ~ "Very Low"
   )
 

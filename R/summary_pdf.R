@@ -89,13 +89,7 @@ generate_summary_pdf <- function(result,
   n_vlow   <- sum(scored$suitability_class == "Very Low", na.rm = TRUE)
   mean_s   <- round(mean(scored$suitability, na.rm = TRUE), 3)
 
-  CLASS_COL <- c(
-    "High"     = "#27ae60",
-    "Moderate" = "#e67e22",
-    "Low"      = "#e74c3c",
-    "Very Low" = "#c0392b",
-    "Excluded" = "#95a5a6"
-  )
+  CLASS_COL <- .om_palette("classes")
 
   # -- Ensure output directory -----------------------------------------------
   out_dir <- dirname(output)
@@ -246,8 +240,8 @@ generate_summary_pdf <- function(result,
         na.rm = TRUE
       ) +
       ggplot2::scale_fill_gradientn(
-        colours = c("#c0392b", "#e74c3c", "#e67e22", "#f1c40f", "#27ae60"),
-        values  = c(0, 0.20, 0.45, 0.65, 1),
+        colours = .om_palette("suitability")$colours,
+        values  = .om_palette("suitability")$values,
         limits  = c(0, 1),
         name    = "Mean\nSuitability",
         breaks  = c(0, 0.20, 0.45, 0.70, 1.0),
