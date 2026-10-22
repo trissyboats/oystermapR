@@ -62,7 +62,7 @@ survey points are interpolated with the inverse-distance weighting used by
 report.
 
 The ggplot object is returned invisibly so it can be passed to
-\code{\link[ggplot2:ggsave]{ggplot2::ggsave()}} or \code{\link[=save_map]{save_map()}}; at the console it is also printed.
+\code{\link[ggplot2:ggsave]{ggplot2::ggsave()}}; at the console it is also printed.
 Without \pkg{ggplot2} the function falls back to \code{\link[terra:plot]{terra::plot()}} with the
 same palette and returns \code{NULL} invisibly.
 }
@@ -76,5 +76,5 @@ p <- plot_suitability_map(g, title = "Demo grid")
 }
 }
 \seealso{
-\code{\link[=plot_limiting_map]{plot_limiting_map()}}, \code{\link[=as_suitability_raster]{as_suitability_raster()}}, \code{\link[=save_map]{save_map()}}
+\code{\link[=plot_limiting_map]{plot_limiting_map()}}, \code{\link[=as_suitability_raster]{as_suitability_raster()}}
 }

@@ -1,4 +1,4 @@
-# oystermapR (development version)
+# oystermapR 1.6.1.9000
 
 ## Mapping (planned for 1.7.0)
 
