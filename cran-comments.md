@@ -22,57 +22,44 @@ content and does not appear for packages checked on CRAN's Linux machines.
 
 ## Test environments
 
-- Local macOS, R version 4.4.2 (2024-10-31), `R CMD check --as-cran` on the built tarball
-- win-builder (R-release and R-devel): both completed with no ERRORs and no WARNINGs
+- Local macOS 26.6.2 (aarch64-apple-darwin20), R version 4.4.2 (2024-10-31),
+  `R CMD check --as-cran` on the built tarball
+- win-builder (R-release and R-devel): submitted, results pending
 
 ## Submission notes
 
-This is version 1.6.1, a patch release fixing scoring errors in the optimal-range scorer (substrate_hardness inverted; hard_max, tidal_max and min_for_food ignored). See NEWS.md.
+This is version 1.7.0, an update from 1.6.0, the version currently on CRAN.
+Version 1.6.1 (scoring fixes) was not released to CRAN and is included here.
+See NEWS.md for details.
 
-This submission replaces an earlier, unprocessed submission of the same version. The only difference is documentation wording: the weighting is now described as rank-reciprocal weighting rather than "AHP", because no pairwise-comparison matrices or consistency ratio are computed. No code behaviour changed.
+**New, and additive.**
 
-**New, and additive.** `predict_oyster()` gains `weighting = c("rank",
-"evidence")`; the default is `"rank"`, which is the existing behaviour, so
-results from 1.5.0 are reproduced exactly and no existing call changes meaning.
-The new arguments are appended after the existing ones, so positional calls are
-unaffected. Fifteen functions are added and five S3 `print()` methods:
+- Mapping functions: `plot_suitability_map()`, `plot_limiting_map()`,
+  `plot_variable_scores()`, `plot_confidence_map()`, `save_map()`,
+  `as_suitability_raster()` and `export_limiting_raster()`.
+- `export_geotiff()` gains `method = c("idw", "grid", "auto")`; the default is
+  the previous behaviour.
+- `auto_tidal_correct()` gains `tz` and `port_override`.
 
-- evidence weighting: `evidence_coverage()`, `evidence_weights()`,
-  `evidence_suitability()`, `reliability_from_replicates()`,
-  `reliability_from_perturbation()`, `confidence_score()`,
-  `weight_table_md()`, and `layer_reproducibility()`, which measures
-  reliability from a survey's overlapping lines;
-- lineage tolerance profiles: `as_lineage_distances()`, `lineage_signal()`,
-  `fit_lineages()`, `lineage_occurrence()`, `rank_source_populations()`,
-  `lineage_fits_as_list()`, `lineage_fits_from_list()`.
+New arguments are appended after the existing ones, so positional calls are
+unaffected. There are no new dependencies of any kind: `Imports` and `Suggests`
+are unchanged from 1.6.0, and `ggplot2` stays in `Suggests`.
 
-There are no new dependencies: the new code uses only `stats`, `utils` and
-`cli`, which were already imported.
+**Changed behaviour of existing functions.** These are corrections.
 
-**Changed behaviour of existing functions.**
-
-- `update_species_tolerances()` gives different results, and this is a
-  correction. It fitted a private copy of the scoring curve that differed from
-  the one `predict_oyster()` uses (variables were weighted by rank where scoring
-  weights by 1/rank, and one shoulder was held fixed where the returned curve
-  scales it), and it returned `NA` for every posterior standard deviation and
-  credible interval. It now fits the deployed curve and returns real intervals;
-  `NEWS.md` gives the details and recommends refitting multi-variable
-  updates. New optional arguments `profile` and `prior` are appended and default
-  to `NULL`; the returned list gains elements and existing ones keep their names.
-- `export_geotiff()` writes seven bands rather than five. The five existing
-  bands are unchanged and keep their positions; bands 6 and 7 carry
-  per-location confidence and an insufficient-data mask, and are `NA` / `0`
-  under the default weighting.
-- `export_qml_style()` writes a second `.qml` file alongside the first, styling
-  the new band 7. Its return value is unchanged apart from an added attribute.
-- `check_exclusions()` (used by `predict_oyster()`) is corrected in two ways.
-  `predict_oyster()` no longer stops for two species (`crassostrea_iredalei`,
-  `saccostrea_cucullata`) on data without a date column, where an `NA` season
-  left `NA` in an exclusion flag; and `exclusion_reason` now names each excluded
-  row's own value instead of every flagged row's at once.
-- `generate_summary_pdf()` no longer fails in a non-UTF-8 locale: typographic
-  characters get plain-ASCII stand-ins there. Output in a UTF-8 locale is
-  unchanged.
+- Tidal correction: `correct_to_chart_datum()` added the tidal height instead of
+  subtracting it. `auto_tidal_correct()` also used a wrong epoch value for the
+  lunar node and a wrong O1 equilibrium argument, and could drop the time of day
+  when parsing some timestamp formats. Depths corrected by earlier versions
+  should be recomputed; NEWS.md says so prominently.
+- Scoring: `substrate_hardness` was inverted, and the `hard_max`, `tidal_max`
+  and `min_for_food` limits were ignored for optimal-range variables.
+  Suitability scores change for affected inputs.
+- `read_generic_csv()` dropped `ph`, `alkalinity` and `omega_aragonite`
+  columns; they are now kept and scored.
+- `plot_tolerance()` no longer errors for `fishing_intensity`.
+- `generate_summary_pdf()`: the histogram's top bin is now drawn, and dense or
+  gridded results are drawn with the new map function.
+- `export_qml_style()`: the colour-ramp stops now sit at the class breaks.
 
 Reverse dependencies: none on CRAN.
