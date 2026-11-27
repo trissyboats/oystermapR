@@ -102,13 +102,13 @@ test_that("correct_to_chart_datum adds depth_raw_m column (keep_raw default)", {
   expect_true("depth_raw_m" %in% names(out))
 })
 
-test_that("correct_to_chart_datum: corrected depth = raw + tidal_height (scalar)", {
+test_that("correct_to_chart_datum: corrected depth = raw - tidal_height (scalar)", {
   df  <- data.frame(lat = 51, lon = -4, depth = c(5, 10),
                     stringsAsFactors = FALSE)
   out <- correct_to_chart_datum(df, tidal_height_m = 1.5, verbose = FALSE)
   # depth column is now corrected; depth_raw_m stores originals
-  expect_equal(out$depth[1], 5 + 1.5)
-  expect_equal(out$depth[2], 10 + 1.5)
+  expect_equal(out$depth[1], 5 - 1.5)
+  expect_equal(out$depth[2], 10 - 1.5)
   expect_equal(out$depth_raw_m[1], 5.0)
   expect_equal(out$depth_raw_m[2], 10.0)
 })
@@ -119,8 +119,8 @@ test_that("correct_to_chart_datum: per-row tidal heights are respected", {
   out <- correct_to_chart_datum(df,
           tidal_height_m = c(1.0, 3.0),
           verbose = FALSE)
-  expect_equal(out$depth[1], 5  + 1.0)
-  expect_equal(out$depth[2], 10 + 3.0)
+  expect_equal(out$depth[1], 5  - 1.0)
+  expect_equal(out$depth[2], 10 - 3.0)
 })
 
 test_that("correct_to_chart_datum issues warning when no tidal height supplied", {
@@ -132,12 +132,12 @@ test_that("correct_to_chart_datum issues warning when no tidal height supplied",
   )
 })
 
-test_that("correct_to_chart_datum: corrected depth >= raw depth with positive offset", {
-  # Positive tidal height means CD is deeper than surveyed depth
+test_that("correct_to_chart_datum: corrected depth <= raw depth with positive offset", {
+  # Water above Chart Datum is removed, so depth below CD is shallower
   df  <- data.frame(lat = 51, lon = -4, depth = c(3, 7, 12),
                     stringsAsFactors = FALSE)
   out <- correct_to_chart_datum(df, tidal_height_m = 2.5, verbose = FALSE)
-  expect_true(all(out$depth >= df$depth))
+  expect_true(all(out$depth <= df$depth))
 })
 
 # ── Tidal correction — auto_tidal_correct ────────────────────────────────────
@@ -160,7 +160,7 @@ test_that("auto_tidal_correct returns df with tidal_height_pred_m near a standar
   expect_true("depth_raw_m"         %in% names(out))
 })
 
-test_that("auto_tidal_correct corrected depth >= raw depth for positive tide", {
+test_that("auto_tidal_correct subtracts the predicted height", {
   df <- data.frame(
     lat   = c(51.71, 51.71),
     lon   = c(-5.02, -5.02),
@@ -172,10 +172,8 @@ test_that("auto_tidal_correct corrected depth >= raw depth for positive tide", {
     auto_tidal_correct(df, datetime_col = "date", depth_col = "depth",
                        verbose = FALSE)
   )
-  raw_depth <- out$depth_raw_m
-  # depth column is now Chart Datum depth; raw stored in depth_raw_m
-  # tidal height prediction may be negative (ebbing tide), so just check finite
-  expect_true(all(is.finite(out$depth)))
+  expect_equal(out$depth, pmax(out$depth_raw_m - out$tidal_height_pred_m, 0),
+               tolerance = 1e-3)
 })
 
 test_that("auto_tidal_correct warns when site is far from all standard ports", {

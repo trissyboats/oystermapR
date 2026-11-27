@@ -10,7 +10,7 @@
 # Datum (CD), approximately Lowest Astronomical Tide (LAT). This is the
 # standard vertical datum for marine charts (e.g. Admiralty charts, UKHO).
 #
-# Formula:  depth_CD = depth_surveyed + tidal_height_above_CD
+# Formula:  depth_CD = depth_surveyed - tidal_height_above_CD
 #
 #   depth_surveyed      = depth below water surface at time of survey
 #   tidal_height_above_CD = height of water surface above Chart Datum at that moment
@@ -216,20 +216,22 @@
   O1 = 13.9430356
 )
 
-# Equilibrium arguments at J1900.0 (1900-01-01 00:00 UTC).
+# Equilibrium arguments at the package reference epoch, 1900-01-01 00:00 UTC
+# (Schureman's "1900 January 1.0"; half a day after the astronomical J1900.0,
+# which is 1899-12-31 12:00).
 # Computed from Schureman (1940) astronomical values at that epoch:
 #   s0 = 277.0248\u00b0, h0 = 280.1895\u00b0, p0 = 334.3853\u00b0, N0 = 259.1568\u00b0
 # V0(M2) = 2h0 - 2s0 = 6.33\u00b0
 # V0(S2) = 0\u00b0 (purely solar, by convention)
 # V0(N2) = 2h0 - 3s0 + p0 = 63.69\u00b0
 # V0(K1) = h0 + 90\u00b0 \u2192 10.19\u00b0
-# V0(O1) = s0 - 2h0 - 90\u00b0 \u2192 346.65\u00b0
+# V0(O1) = h0 - 2s0 - 90\u00b0 \u2192 356.14\u00b0
 .V0_J1900 <- c(
   M2 =   6.33,
   S2 =   0.00,
   N2 =  63.69,
   K1 =  10.19,
-  O1 = 346.65
+  O1 = 356.14
 )
 
 # Reference epoch as POSIXct (used by all harmonic prediction helpers)
@@ -257,20 +259,18 @@
 #' Formulae from Schureman (1940) Tables 2 & 3; same as those used by
 #' UKHO, NOAA, and most modern tidal prediction software.
 #'
-#' @param t_mean POSIXct. Representative timestamp for the survey (typically
-#'   the midpoint of the survey period). Nodal factors vary over months, so
-#'   a single midpoint evaluation is accurate to well within the constituent
-#'   uncertainty budget.
+#' @param t_mean POSIXct. A single timestamp. Nodal factors change slowly, so
+#'   the predictor evaluates them once per survey day.
 #' @return Named list with elements `f` and `u`, each a named numeric vector
 #'   indexed by constituent name (M2, S2, N2, K1, O1).
 #' @keywords internal
 .nodal_factors <- function(t_mean) {
 
   # Longitude of the ascending lunar node N (degrees)
-  # Reference: N = 259.1560\u00b0 at J2000.0; rate = -0.0529539\u00b0/day
+  # Reference: N = 125.0445\u00b0 at J2000.0; rate = -0.0529539\u00b0/day
   J2000 <- as.POSIXct("2000-01-01 00:00:00", tz = "UTC")
   T_days <- as.numeric(difftime(t_mean, J2000, units = "days"))
-  N_deg  <- (259.1560 - 0.0529539 * T_days) %% 360
+  N_deg  <- (125.0445 - 0.0529539 * T_days) %% 360
   N_rad  <- N_deg * pi / 180
 
   # Schureman (1940) nodal factor formulas \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500
@@ -316,21 +316,27 @@
   # Hours from J1900.0 reference epoch
   t_hrs <- as.numeric(difftime(t_posix, .J1900, units = "hours"))
 
-  # Nodal factors at survey midpoint
-  t_mid <- t_posix[max(1L, ceiling(length(t_posix) / 2))]
-  nf    <- .nodal_factors(t_mid)
+  # Nodal factors, evaluated at noon UTC on each survey day. One value for the
+  # whole survey would make a row's height depend on the other rows supplied.
+  day   <- floor(as.numeric(t_posix) / 86400)
+  days  <- unique(day[!is.na(day)])
+  nodal <- lapply(days, function(d) {
+    .nodal_factors(as.POSIXct((d + 0.5) * 86400, origin = "1970-01-01", tz = "UTC"))
+  })
+  row_day <- match(day, days)
 
   h <- rep(port$Z0, length(t_hrs))
+  h[is.na(t_hrs)] <- NA_real_
 
   for (cn in names(.sigma_deg_hr)) {
     const <- port[[cn]]
     if (is.null(const) || length(const) < 2) next
     A  <- const[1]   # amplitude (m)
     g  <- const[2]   # Greenwich phase lag (degrees)
-    f  <- nf$f[cn]
-    u  <- nf$u[cn]
+    f  <- vapply(nodal, function(x) x$f[[cn]], numeric(1))[row_day]
+    u  <- vapply(nodal, function(x) x$u[[cn]], numeric(1))[row_day]
     # Full argument: sigma*t + V0(epoch) + u - g
-    arg_deg <- (.sigma_deg_hr[cn] * t_hrs + .V0_J1900[cn] + u - g) %% 360
+    arg_deg <- (.sigma_deg_hr[[cn]] * t_hrs + .V0_J1900[[cn]] + u - g) %% 360
     h <- h + f * A * cos(arg_deg * pi / 180)
   }
 
@@ -338,15 +344,151 @@
 }
 
 
+#' Parse survey timestamps without silently losing the time of day
+#'
+#' @description
+#' [as.POSIXct()] picks one format for a whole vector, so a single date-only
+#' value, or ISO 8601 strings with a `T` separator, silently turn every time
+#' into midnight. Each value is therefore parsed on its own here.
+#'
+#' @param x POSIXt, Date or character vector.
+#' @param tz Timezone for character and Date values that carry no offset.
+#' @return A list with `time` (POSIXct) and `date_only` (logical, `TRUE` where
+#'   no time of day was given and 12:00 in `tz` was assumed). Values that cannot
+#'   be parsed are `NA`.
+#' @keywords internal
+.parse_survey_time <- function(x, tz = "UTC") {
+  if (inherits(x, "POSIXt")) {
+    return(list(time = as.POSIXct(x), date_only = rep(FALSE, length(x))))
+  }
+  if (is.factor(x) || inherits(x, "Date")) x <- as.character(x)
+  if (!is.character(x)) {
+    return(list(time = as.POSIXct(rep(NA_character_, length(x)), tz = tz),
+                date_only = rep(FALSE, length(x))))
+  }
+
+  re <- paste0("^(\\d{4})[-/](\\d{1,2})[-/](\\d{1,2})",
+               "(?:[T ]+(\\d{1,2}:\\d{2}(?::\\d{2}(?:\\.\\d+)?)?)",
+               "\\s*(Z|UTC|[+-]\\d{2}(?::?\\d{2})?)?)?$")
+  x     <- trimws(x)
+  parts <- regmatches(x, regexec(re, x, perl = TRUE))
+
+  secs      <- rep(NA_real_, length(x))
+  date_only <- rep(FALSE, length(x))
+
+  for (i in which(lengths(parts) == 6L)) {
+    m     <- parts[[i]]
+    day   <- paste(m[2], m[3], m[4], sep = "-")
+    clock <- m[5]
+    zone  <- m[6]
+    if (!nzchar(clock)) {
+      clock <- "12:00"
+      date_only[i] <- TRUE
+    }
+    fmt <- if (lengths(regmatches(clock, gregexpr(":", clock))) == 2L) {
+      "%Y-%m-%d %H:%M:%OS"
+    } else {
+      "%Y-%m-%d %H:%M"
+    }
+    row_tz <- if (nzchar(zone)) "UTC" else tz
+    value  <- as.numeric(as.POSIXct(paste(day, clock), format = fmt, tz = row_tz))
+    if (grepl("^[+-]", zone)) {
+      digits <- gsub("[^0-9]", "", zone)
+      hh     <- as.numeric(substr(digits, 1, 2))
+      mm     <- if (nchar(digits) > 2) as.numeric(substr(digits, 3, 4)) else 0
+      sgn    <- if (startsWith(zone, "-")) -1 else 1
+      value  <- value - sgn * (hh * 3600 + mm * 60)
+    }
+    secs[i] <- value
+  }
+
+  list(time      = as.POSIXct(secs, origin = "1970-01-01", tz = tz),
+       date_only = date_only & !is.na(secs))
+}
+
+
+#' Validate user-supplied harmonic constants and convert to the internal format
+#'
+#' @param x The `port_override` argument of [auto_tidal_correct()].
+#' @return A list shaped like an entry of the built-in port table, plus `name`.
+#' @keywords internal
+.validate_port_override <- function(x) {
+  required <- c("name", "lat", "lon", "Z0", "constituents")
+  if (!is.list(x) || is.data.frame(x)) {
+    cli::cli_abort("{.arg port_override} must be a list with elements {.val {required}}.")
+  }
+  absent <- setdiff(required, names(x))
+  if (length(absent) > 0) {
+    cli::cli_abort("{.arg port_override} is missing element{?s} {.val {absent}}.")
+  }
+  if (!is.character(x$name) || length(x$name) != 1 || is.na(x$name) || !nzchar(x$name)) {
+    cli::cli_abort("{.code port_override$name} must be a single non-empty character string.")
+  }
+  is_number <- function(v) is.numeric(v) && length(v) == 1 && is.finite(v)
+  if (!is_number(x$lat) || abs(x$lat) > 90) {
+    cli::cli_abort("{.code port_override$lat} must be a single number between -90 and 90.")
+  }
+  if (!is_number(x$lon) || abs(x$lon) > 180) {
+    cli::cli_abort("{.code port_override$lon} must be a single number between -180 and 180.")
+  }
+  if (!is_number(x$Z0)) {
+    cli::cli_abort("{.code port_override$Z0} must be a single number (mean level above Chart Datum, m).")
+  }
+
+  k <- x$constituents
+  if (!is.data.frame(k)) {
+    cli::cli_abort("{.code port_override$constituents} must be a dataframe.")
+  }
+  absent <- setdiff(c("name", "amplitude", "phase"), names(k))
+  if (length(absent) > 0) {
+    cli::cli_abort("{.code port_override$constituents} is missing column{?s} {.val {absent}}.")
+  }
+  if (nrow(k) == 0) {
+    cli::cli_abort("{.code port_override$constituents} has no rows.")
+  }
+  supported <- names(.sigma_deg_hr)
+  nm <- toupper(trimws(as.character(k$name)))
+  unknown <- setdiff(nm, supported)
+  if (length(unknown) > 0) {
+    cli::cli_abort(c(
+      "Unsupported tidal constituent{?s} in {.code port_override$constituents}: {.val {unknown}}.",
+      "i" = "Supported constituents: {.val {supported}}. Remove the other rows to ignore them."
+    ))
+  }
+  if (anyDuplicated(nm)) {
+    cli::cli_abort("{.code port_override$constituents} lists a constituent more than once.")
+  }
+  if (!is.numeric(k$amplitude) || any(!is.finite(k$amplitude)) || any(k$amplitude < 0)) {
+    cli::cli_abort("{.code port_override$constituents$amplitude} must be non-negative numbers (m).")
+  }
+  if (!is.numeric(k$phase) || any(!is.finite(k$phase))) {
+    cli::cli_abort("{.code port_override$constituents$phase} must be numbers (degrees).")
+  }
+
+  port <- list(name = x$name, lat = x$lat, lon = x$lon, Z0 = x$Z0)
+  for (i in seq_along(nm)) port[[nm[i]]] <- c(k$amplitude[i], k$phase[i])
+  port
+}
+
+
 #' Correct survey depths to Chart Datum (LAT)
 #'
 #' @description
 #' Converts water depths recorded during a survey to depths below Chart Datum
-#' (approximately Lowest Astronomical Tide, LAT) by adding the tidal height
-#' above Chart Datum at the time of survey. This removes bias introduced by
-#' surveying at different states of the tide.
+#' (approximately Lowest Astronomical Tide, LAT) by subtracting the tidal
+#' height above Chart Datum at the time of survey. This removes bias introduced
+#' by surveying at different states of the tide.
 #'
-#' **Formula:** `depth_CD = depth_surveyed + tidal_height_m`
+#' **Formula:** `depth_CD = depth_surveyed - tidal_height_m`
+#'
+#' The water surface stood `tidal_height_m` above Chart Datum when the depth was
+#' measured, so that much water is removed to give the depth below datum. A
+#' negative result means the seabed is above Chart Datum (it dries); such values
+#' are set to 0 m with a warning.
+#'
+#' **Changed in 1.7.0:** earlier versions added the tidal height. Depths
+#' corrected with an earlier version are wrong and should be recomputed from the
+#' raw depths.
 #'
 #' **Finding your tidal height:**
 #' - UK: UKHO EasyTide (easytide.ukho.gov.uk) -- free 7-day predictions for
@@ -460,14 +602,14 @@ correct_to_chart_datum <- function(df,
     df$depth_raw_m <- raw_depths
   }
 
-  df[[depth_col]] <- raw_depths + tidal_vec
+  df[[depth_col]] <- raw_depths - tidal_vec
 
   # Clamp to physically meaningful range (>= 0)
   n_negative <- sum(df[[depth_col]] < 0, na.rm = TRUE)
   if (n_negative > 0) {
     cli::cli_warn(c(
-      "!" = "{n_negative} corrected depth value{?s} < 0 m (above water surface).",
-      "i" = "These are set to 0 m. They likely represent very shallow intertidal points.",
+      "!" = "{n_negative} corrected depth value{?s} < 0 m: the seabed is above Chart Datum (drying).",
+      "i" = "These are set to 0 m. They are likely intertidal points.",
       "i" = "Check that your tidal height is correct for the survey area."
     ))
     df[[depth_col]] <- pmax(df[[depth_col]], 0)
@@ -500,7 +642,18 @@ correct_to_chart_datum <- function(df,
 #' Finds the nearest standard port to the survey area, checks whether it is
 #' within a configurable distance threshold, predicts tidal heights for every
 #' survey timestamp using embedded 5-constituent harmonic models
-#' (M2, S2, N2, K1, O1), and applies [correct_to_chart_datum()] automatically.
+#' (M2, S2, N2, K1, O1), and applies [correct_to_chart_datum()] automatically,
+#' giving `depth_CD = depth_surveyed - tidal_height`.
+#'
+#' **Sites outside the built-in table:** the embedded ports are all in the UK and
+#' Europe. For anywhere else (for example the Red Sea), obtain harmonic
+#' constants for a local station from its hydrographic authority or a tide
+#' gauge analysis and pass them as `port_override`.
+#'
+#' **Changed in 1.7.0:** earlier versions added the tidal height instead of
+#' subtracting it, and computed the lunar nodal corrections and the O1 phase
+#' incorrectly. Re-run any depths corrected with an earlier version, starting
+#' from the raw depths.
 #'
 #' No external data or internet connection is required. Harmonic constituent
 #' data (amplitude and Greenwich phase lag) for 31 UK and European ports are
@@ -512,14 +665,17 @@ correct_to_chart_datum <- function(df,
 #' For safety-critical work, use official UKHO EasyTide predictions and supply
 #' them manually via [correct_to_chart_datum()].
 #'
-#' **Requirements:** The dataframe must contain a datetime column. Values must
-#' be parseable by [as.POSIXct()] (e.g. `"2024-06-15 10:30:00"` or
-#' `"2024-06-15"`). Date-only strings default to noon UTC.
+#' **Requirements:** The dataframe must contain a datetime column of `POSIXct`,
+#' `Date` or character values. Character values are read year first, e.g.
+#' `"2024-06-15 10:30:00"`, `"2024-06-15T10:30:00Z"`,
+#' `"2024-06-15 10:30+03:00"` or `"2024-06-15"`. Date-only values default to
+#' 12:00 in `tz`. Other layouts, such as day-first dates, are not guessed and
+#' give `NA`.
 #'
 #' @param df A dataframe with at minimum a depth and a datetime column.
 #'   Typically the output of [merge_sensor_data()].
 #' @param datetime_col Character. Name of the datetime column (default
-#'   `"date"`). Values should be UTC or treated as UTC.
+#'   `"date"`). Character values are read in the timezone given by `tz`.
 #' @param depth_col Character. Name of the depth column to correct
 #'   (default `"depth"`).
 #' @param max_port_dist_km Numeric. Maximum distance in km from the survey
@@ -530,6 +686,23 @@ correct_to_chart_datum <- function(df,
 #'   (default `TRUE`).
 #' @param verbose Logical. Print port selection, distance, and prediction
 #'   summary (default `TRUE`).
+#' @param tz Character. Timezone of timestamps that do not state their own
+#'   (default `"UTC"`), as a name from [OlsonNames()], e.g. `"Europe/London"`.
+#'   `POSIXct` columns already identify an instant, as do strings ending in `Z`
+#'   or a UTC offset, so `tz` does not shift them.
+#' @param port_override `NULL` (default) to use the nearest built-in port, or a
+#'   list of harmonic constants for your own station. When supplied, no port
+#'   search is made and `max_port_dist_km` is ignored. Elements:
+#'   \describe{
+#'     \item{`name`}{Station name.}
+#'     \item{`lat`, `lon`}{Station position in decimal degrees (WGS84).}
+#'     \item{`Z0`}{Height of mean sea level above Chart Datum, in metres.}
+#'     \item{`constituents`}{Dataframe with columns `name` (any of `"M2"`,
+#'       `"S2"`, `"N2"`, `"K1"`, `"O1"`; others are not supported),
+#'       `amplitude` (metres) and `phase` (Greenwich phase lag in degrees,
+#'       referred to UTC). Phase lags quoted for a local time zone must be
+#'       converted first.}
+#'   }
 #'
 #' @return The input dataframe with depths corrected to Chart Datum, plus
 #'   a `tidal_height_pred_m` column containing the predicted tidal height
@@ -555,13 +728,27 @@ correct_to_chart_datum <- function(df,
 #' # Tighten the distance threshold (only trust ports within 40 km)
 #' df_corrected2 <- auto_tidal_correct(df, datetime_col = "date",
 #'                                     max_port_dist_km = 40)
+#'
+#' # Your own station. These numbers are placeholders showing the structure:
+#' # replace them with published constants for your site.
+#' my_station <- list(
+#'   name = "My station", lat = 22.3, lon = 39.1, Z0 = 0.5,
+#'   constituents = data.frame(
+#'     name      = c("M2", "S2", "K1", "O1"),
+#'     amplitude = c(0.10, 0.03, 0.03, 0.02),
+#'     phase     = c(100, 130, 150, 140)
+#'   )
+#' )
+#' df_corrected3 <- auto_tidal_correct(df, port_override = my_station)
 #' }
 auto_tidal_correct <- function(df,
                                datetime_col     = "date",
                                depth_col        = "depth",
                                max_port_dist_km = 75,
                                keep_raw         = TRUE,
-                               verbose          = TRUE) {
+                               verbose          = TRUE,
+                               tz               = "UTC",
+                               port_override    = NULL) {
 
   # ---- Validate inputs --------------------------------------------------------
   if (!is.data.frame(df)) cli::cli_abort("{.arg df} must be a dataframe.")
@@ -582,21 +769,21 @@ auto_tidal_correct <- function(df,
     ))
   }
 
+  if (!is.character(tz) || length(tz) != 1 || !tz %in% c("UTC", OlsonNames())) {
+    cli::cli_abort("{.arg tz} must be a single timezone name, e.g. {.val UTC} or one listed by {.fn OlsonNames}.")
+  }
+
+  port <- if (!is.null(port_override)) .validate_port_override(port_override)
+
   # ---- Parse timestamps -------------------------------------------------------
   raw_times <- df[[datetime_col]]
 
-  t_posix <- tryCatch(
-    suppressWarnings(as.POSIXct(raw_times, tz = "UTC")),
-    error = function(e) NULL
-  )
+  parsed  <- .parse_survey_time(raw_times, tz = tz)
+  t_posix <- parsed$time
 
-  # Date-only strings (YYYY-MM-DD) \u2192 noon UTC
-  if (any(is.na(t_posix) & !is.na(raw_times))) {
-    as_date <- suppressWarnings(as.Date(raw_times[is.na(t_posix) & !is.na(raw_times)]))
-    t_posix[is.na(t_posix) & !is.na(raw_times)] <-
-      as.POSIXct(paste(as_date, "12:00:00"), tz = "UTC")
-    if (verbose) cli::cli_warn(c(
-      "!" = "Some timestamps are date-only; defaulting to 12:00 UTC.",
+  if (any(parsed$date_only) && verbose) {
+    cli::cli_warn(c(
+      "!" = "Some timestamps are date-only; defaulting to 12:00 ({tz}).",
       "i" = "For higher accuracy supply full datetime values (YYYY-MM-DD HH:MM:SS)."
     ))
   }
@@ -612,54 +799,65 @@ auto_tidal_correct <- function(df,
     cli::cli_warn("{n_na_t} row{?s} have NA timestamps; tidal height will be NA for these.")
   }
 
-  # ---- Find survey centroid ---------------------------------------------------
-  lat_centre <- mean(df$lat, na.rm = TRUE)
-  lon_centre <- mean(df$lon, na.rm = TRUE)
+  if (is.null(port_override)) {
 
-  if (is.na(lat_centre) || is.na(lon_centre)) {
-    cli::cli_abort(c(
-      "Cannot compute survey centroid: {.val lat} / {.val lon} columns are all NA.",
-      "i" = "Ensure {.fn merge_sensor_data} has been run before calling {.fn auto_tidal_correct}."
-    ))
-  }
+    # ---- Find survey centroid ---------------------------------------------------
+    lat_centre <- mean(df$lat, na.rm = TRUE)
+    lon_centre <- mean(df$lon, na.rm = TRUE)
 
-  # ---- Find nearest harmonic port ---------------------------------------------
-  port_names <- names(.harmonic_ports)
-  dists_km   <- vapply(port_names, function(pn) {
-    p <- .harmonic_ports[[pn]]
-    .haversine_km(lat_centre, lon_centre, p$lat, p$lon)
-  }, numeric(1))
+    if (is.na(lat_centre) || is.na(lon_centre)) {
+      cli::cli_abort(c(
+        "Cannot compute survey centroid: {.val lat} / {.val lon} columns are all NA.",
+        "i" = "Ensure {.fn merge_sensor_data} has been run before calling {.fn auto_tidal_correct}."
+      ))
+    }
 
-  nearest_idx  <- which.min(dists_km)
-  nearest_name <- port_names[nearest_idx]
-  nearest_dist <- round(dists_km[nearest_idx], 1)
-  port         <- .harmonic_ports[[nearest_name]]
+    # ---- Find nearest harmonic port ---------------------------------------------
+    port_names <- names(.harmonic_ports)
+    dists_km   <- vapply(port_names, function(pn) {
+      p <- .harmonic_ports[[pn]]
+      .haversine_km(lat_centre, lon_centre, p$lat, p$lon)
+    }, numeric(1))
 
-  if (verbose) {
-    cli::cli_inform(c(
-      "i" = "Survey centroid: {round(lat_centre,4)}\u00b0N, {round(lon_centre,4)}\u00b0E",
-      "i" = "Nearest harmonic port: {.strong {nearest_name}} ({nearest_dist} km)"
-    ))
-  }
+    nearest_idx  <- which.min(dists_km)
+    nearest_name <- port_names[nearest_idx]
+    nearest_dist <- round(dists_km[nearest_idx], 1)
+    port         <- .harmonic_ports[[nearest_name]]
 
-  # ---- Distance threshold check -----------------------------------------------
-  if (nearest_dist > max_port_dist_km) {
-    cli::cli_warn(c(
-      "!" = "Nearest port ({nearest_name}) is {nearest_dist} km away",
-      "   " = "(threshold: {max_port_dist_km} km). No automatic correction applied.",
-      "i" = "Increase {.arg max_port_dist_km} to use this port anyway, or supply",
-      "i" = "heights manually via {.fn correct_to_chart_datum}.",
-      "i" = "See also {.fn tidal_port_info} for available ports."
-    ))
-    return(df)
-  }
+    if (verbose) {
+      cli::cli_inform(c(
+        "i" = "Survey centroid: {round(lat_centre,4)}\u00b0N, {round(lon_centre,4)}\u00b0E",
+        "i" = "Nearest harmonic port: {.strong {nearest_name}} ({nearest_dist} km)"
+      ))
+    }
 
-  # ---- Warn if port is quite distant ------------------------------------------
-  if (nearest_dist > 40 && verbose) {
-    cli::cli_warn(c(
-      "!" = "Nearest port ({nearest_name}) is {nearest_dist} km from survey area.",
-      "i" = "Prediction accuracy may be reduced in areas with complex tidal dynamics.",
-      "i" = "Consider verifying against {.url https://easytide.ukho.gov.uk}."
+    # ---- Distance threshold check -----------------------------------------------
+    if (nearest_dist > max_port_dist_km) {
+      cli::cli_warn(c(
+        "!" = "Nearest port ({nearest_name}) is {nearest_dist} km away",
+        "   " = "(threshold: {max_port_dist_km} km). No automatic correction applied.",
+        "i" = "Increase {.arg max_port_dist_km} to use this port anyway, or supply",
+        "i" = "heights manually via {.fn correct_to_chart_datum}.",
+        "i" = "See also {.fn tidal_port_info} for available ports."
+      ))
+      return(df)
+    }
+
+    # ---- Warn if port is quite distant ------------------------------------------
+    if (nearest_dist > 40 && verbose) {
+      cli::cli_warn(c(
+        "!" = "Nearest port ({nearest_name}) is {nearest_dist} km from survey area.",
+        "i" = "Prediction accuracy may be reduced in areas with complex tidal dynamics.",
+        "i" = "Consider verifying against {.url https://easytide.ukho.gov.uk}."
+      ))
+    }
+
+    nearest_label <- nearest_name
+
+  } else {
+    nearest_label <- port$name
+    if (verbose) cli::cli_inform(c(
+      "i" = "Using the supplied harmonic constants for {.strong {nearest_label}} (no port search)."
     ))
   }
 
@@ -669,13 +867,15 @@ auto_tidal_correct <- function(df,
   t_range   <- range(t_posix, na.rm = TRUE)
   h_range   <- range(tidal_heights, na.rm = TRUE)
   h_mean    <- round(mean(tidal_heights, na.rm = TRUE), 2)
-  spring_rng <- port$M2[1] * 2 + port$S2[1] * 2  # approximate spring range
+  # approximate spring range; a supplied station may omit M2 or S2
+  spring_rng <- 2 * sum(port$M2[1], port$S2[1], na.rm = TRUE)
+  used       <- intersect(names(.sigma_deg_hr), names(port))
 
   if (verbose) {
     cli::cli_inform(c(
-      "i" = "Survey period: {format(t_range[1],'%Y-%m-%d %H:%M')} to {format(t_range[2],'%Y-%m-%d %H:%M')} UTC",
-      "i" = "Predicted tidal height: {h_range[1]} \u2013 {h_range[2]} m above CD  (mean {h_mean} m)",
-      "i" = "Port spring range: ~{round(spring_rng,1)} m  |  constituents: M2, S2, N2, K1, O1"
+      "i" = "Survey period: {format(t_range[1],'%Y-%m-%d %H:%M', tz = 'UTC')} to {format(t_range[2],'%Y-%m-%d %H:%M', tz = 'UTC')} UTC",
+      "i" = "Predicted tidal height: {round(h_range[1],2)} \u2013 {round(h_range[2],2)} m above CD  (mean {h_mean} m)",
+      "i" = "Port spring range: ~{round(spring_rng,1)} m  |  constituents: {paste(used, collapse = ', ')}"
     ))
   }
 
@@ -694,7 +894,7 @@ auto_tidal_correct <- function(df,
 
   if (verbose) {
     cli::cli_inform(c(
-      "v" = "Harmonic tidal correction applied using {nearest_name} constituents."
+      "v" = "Harmonic tidal correction applied using {nearest_label} constituents."
     ))
   }
 

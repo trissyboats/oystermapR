@@ -41,11 +41,20 @@ If \code{keep_raw = TRUE}, the original values are preserved as \code{depth_raw_
 }
 \description{
 Converts water depths recorded during a survey to depths below Chart Datum
-(approximately Lowest Astronomical Tide, LAT) by adding the tidal height
-above Chart Datum at the time of survey. This removes bias introduced by
-surveying at different states of the tide.
+(approximately Lowest Astronomical Tide, LAT) by subtracting the tidal
+height above Chart Datum at the time of survey. This removes bias introduced
+by surveying at different states of the tide.
 
-\strong{Formula:} \code{depth_CD = depth_surveyed + tidal_height_m}
+\strong{Formula:} \code{depth_CD = depth_surveyed - tidal_height_m}
+
+The water surface stood \code{tidal_height_m} above Chart Datum when the depth was
+measured, so that much water is removed to give the depth below datum. A
+negative result means the seabed is above Chart Datum (it dries); such values
+are set to 0 m with a warning.
+
+\strong{Changed in 1.7.0:} earlier versions added the tidal height. Depths
+corrected with an earlier version are wrong and should be recomputed from the
+raw depths.
 
 \strong{Finding your tidal height:}
 \itemize{

@@ -10,7 +10,9 @@ auto_tidal_correct(
   depth_col = "depth",
   max_port_dist_km = 75,
   keep_raw = TRUE,
-  verbose = TRUE
+  verbose = TRUE,
+  tz = "UTC",
+  port_override = NULL
 )
 }
 \arguments{
@@ -18,7 +20,7 @@ auto_tidal_correct(
 Typically the output of \code{\link[=merge_sensor_data]{merge_sensor_data()}}.}
 
 \item{datetime_col}{Character. Name of the datetime column (default
-\code{"date"}). Values should be UTC or treated as UTC.}
+\code{"date"}). Character values are read in the timezone given by \code{tz}.}
 
 \item{depth_col}{Character. Name of the depth column to correct
 (default \code{"depth"}).}
@@ -33,6 +35,25 @@ than this, no correction is applied and a warning is issued
 
 \item{verbose}{Logical. Print port selection, distance, and prediction
 summary (default \code{TRUE}).}
+
+\item{tz}{Character. Timezone of timestamps that do not state their own
+(default \code{"UTC"}), as a name from \code{\link[=OlsonNames]{OlsonNames()}}, e.g. \code{"Europe/London"}.
+\code{POSIXct} columns already identify an instant, as do strings ending in \code{Z}
+or a UTC offset, so \code{tz} does not shift them.}
+
+\item{port_override}{\code{NULL} (default) to use the nearest built-in port, or a
+list of harmonic constants for your own station. When supplied, no port
+search is made and \code{max_port_dist_km} is ignored. Elements:
+\describe{
+\item{\code{name}}{Station name.}
+\item{\code{lat}, \code{lon}}{Station position in decimal degrees (WGS84).}
+\item{\code{Z0}}{Height of mean sea level above Chart Datum, in metres.}
+\item{\code{constituents}}{Dataframe with columns \code{name} (any of \code{"M2"},
+\code{"S2"}, \code{"N2"}, \code{"K1"}, \code{"O1"}; others are not supported),
+\code{amplitude} (metres) and \code{phase} (Greenwich phase lag in degrees,
+referred to UTC). Phase lags quoted for a local time zone must be
+converted first.}
+}}
 }
 \value{
 The input dataframe with depths corrected to Chart Datum, plus
@@ -43,7 +64,18 @@ used for each row.
 Finds the nearest standard port to the survey area, checks whether it is
 within a configurable distance threshold, predicts tidal heights for every
 survey timestamp using embedded 5-constituent harmonic models
-(M2, S2, N2, K1, O1), and applies \code{\link[=correct_to_chart_datum]{correct_to_chart_datum()}} automatically.
+(M2, S2, N2, K1, O1), and applies \code{\link[=correct_to_chart_datum]{correct_to_chart_datum()}} automatically,
+giving \code{depth_CD = depth_surveyed - tidal_height}.
+
+\strong{Sites outside the built-in table:} the embedded ports are all in the UK and
+Europe. For anywhere else (for example the Red Sea), obtain harmonic
+constants for a local station from its hydrographic authority or a tide
+gauge analysis and pass them as \code{port_override}.
+
+\strong{Changed in 1.7.0:} earlier versions added the tidal height instead of
+subtracting it, and computed the lunar nodal corrections and the O1 phase
+incorrectly. Re-run any depths corrected with an earlier version, starting
+from the raw depths.
 
 No external data or internet connection is required. Harmonic constituent
 data (amplitude and Greenwich phase lag) for 31 UK and European ports are
@@ -55,9 +87,12 @@ areas with complex tidal dynamics (e.g. the Bristol Channel, inner fjords).
 For safety-critical work, use official UKHO EasyTide predictions and supply
 them manually via \code{\link[=correct_to_chart_datum]{correct_to_chart_datum()}}.
 
-\strong{Requirements:} The dataframe must contain a datetime column. Values must
-be parseable by \code{\link[=as.POSIXct]{as.POSIXct()}} (e.g. \code{"2024-06-15 10:30:00"} or
-\code{"2024-06-15"}). Date-only strings default to noon UTC.
+\strong{Requirements:} The dataframe must contain a datetime column of \code{POSIXct},
+\code{Date} or character values. Character values are read year first, e.g.
+\code{"2024-06-15 10:30:00"}, \code{"2024-06-15T10:30:00Z"},
+\code{"2024-06-15 10:30+03:00"} or \code{"2024-06-15"}. Date-only values default to
+12:00 in \code{tz}. Other layouts, such as day-first dates, are not guessed and
+give \code{NA}.
 }
 \examples{
 \dontrun{
@@ -75,6 +110,18 @@ df_corrected[, c("depth", "tidal_height_pred_m")]
 # Tighten the distance threshold (only trust ports within 40 km)
 df_corrected2 <- auto_tidal_correct(df, datetime_col = "date",
                                     max_port_dist_km = 40)
+
+# Your own station. These numbers are placeholders showing the structure:
+# replace them with published constants for your site.
+my_station <- list(
+  name = "My station", lat = 22.3, lon = 39.1, Z0 = 0.5,
+  constituents = data.frame(
+    name      = c("M2", "S2", "K1", "O1"),
+    amplitude = c(0.10, 0.03, 0.03, 0.02),
+    phase     = c(100, 130, 150, 140)
+  )
+)
+df_corrected3 <- auto_tidal_correct(df, port_override = my_station)
 }
 }
 \seealso{

@@ -191,7 +191,8 @@ oystermapR_help <- function(topic = NULL) {
       "deeper than the same site at low water. Correcting to Chart Datum (CD)",
       "removes this bias before the depth variable is scored.",
       " ",
-      "Formula: depth_CD = depth_surveyed + tidal_height_above_CD",
+      "Formula: depth_CD = depth_surveyed - tidal_height_above_CD",
+      "(Versions before 1.7.0 added the height: re-run any depths they corrected.)",
       " "
     ))
 
@@ -209,6 +210,14 @@ oystermapR_help <- function(topic = NULL) {
       '',
       '# Tighten the distance threshold (default is 75 km)',
       'survey <- auto_tidal_correct(survey, max_port_dist_km = 40)',
+      '',
+      '# Timestamps recorded in local time',
+      'survey <- auto_tidal_correct(survey, tz = "Europe/London")',
+      '',
+      '# Sites outside the built-in European ports: supply your own constants',
+      'survey <- auto_tidal_correct(survey, port_override = my_station)',
+      '# my_station: list(name, lat, lon, Z0, constituents =',
+      '#   data.frame(name, amplitude, phase))  see ?auto_tidal_correct',
       '',
       '# Inspect the predicted tidal heights that were used',
       'range(survey$tidal_height_pred_m)'
