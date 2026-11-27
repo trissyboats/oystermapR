@@ -1,6 +1,56 @@
-# oystermapR 1.6.1.9000
+# oystermapR 1.7.0
 
-## Mapping (planned for 1.7.0)
+The first CRAN release since 1.6.0. It includes the 1.6.1 scoring fixes
+(below), which were not released to CRAN on their own.
+
+## Tidal correction fixes
+
+**This is a change in behaviour, and a correction. Any depths that went through
+`correct_to_chart_datum()` or `auto_tidal_correct()` in an earlier version are
+wrong. Re-run them from the raw depths** (the `depth_raw_m` column, if you kept
+it), and then re-run any suitability predictions made from them.
+
+- `correct_to_chart_datum()` added the tidal height to the surveyed depth. It
+  now subtracts it: `depth_CD = depth_surveyed - tidal_height_above_CD`. The old
+  result was too deep by twice the tidal height. A negative result now means,
+  and is reported as, seabed above Chart Datum (drying); it is still set to 0.
+- `auto_tidal_correct()` used the 1900 value of the longitude of the lunar node
+  (259.1560 degrees) as its J2000 value. The J2000 value, 125.0445 degrees, is
+  now used, which changes the 18.6-year amplitude and phase corrections.
+- The equilibrium argument for the O1 constituent was wrong (346.65 degrees; it
+  is 356.14).
+- Nodal corrections are now evaluated for each survey day. Previously they were
+  evaluated once, at the middle row, so the height predicted for a row depended
+  on which other rows were supplied. A single missing timestamp in that middle
+  position also made every prediction `NA`.
+- Timestamps could silently lose the time of day: ISO 8601 strings with a `T`
+  separator were read as midnight, and so was every row in a column whose values
+  mixed dates and date-times. Each value is now parsed on its own, and trailing
+  `Z` or `+hh:mm` offsets are honoured. Date-only values now really do default
+  to 12:00, as documented (they were read as 00:00). Layouts that are not year
+  first, such as `15/06/2024`, now give `NA` instead of a wrong date.
+
+New in `auto_tidal_correct()`, appended after the existing arguments:
+
+- `tz` (default `"UTC"`): the timezone of timestamps that do not state one.
+- `port_override`: your own harmonic constants, for sites outside the built-in
+  UK and European port table (for example the Red Sea).
+
+## Other fixes
+
+- **Changes scores for some inputs:** `read_generic_csv()` silently dropped
+  `ph`, `alkalinity` and `omega_aragonite` columns, so pH and aragonite
+  saturation were never scored for data read with it. They are now kept (with
+  the usual column-name aliases), and `predict_oyster()` scores them. Re-run
+  predictions for files that contain these columns.
+- `plot_tolerance()` stopped with an error for `fishing_intensity` (a penalty
+  flag rather than a curve). It now draws the three possible scores as bars.
+- The score histogram in `generate_summary_pdf()` did not draw its top bin, so
+  the highest-scoring locations were missing from the chart. The counts in the
+  summary table were correct. The page 1 table also no longer covers the
+  subtitle.
+
+## Mapping
 
 - New `plot_suitability_map()` and `plot_limiting_map()` draw publication-ready
   maps without hand-written plotting code or QGIS: local-UTM projection with
@@ -10,7 +60,8 @@
   fallback).
 - New `as_suitability_raster()` turns any result column into a `SpatRaster`,
   building regular lat/lon grids cell for cell and interpolating scattered
-  points with the existing IDW. Categorical columns return factor rasters.
+  points with the existing IDW. Points count as a grid only if they fill at
+  least 10% of its cells. Categorical columns return factor rasters.
 - `export_geotiff()` gains `method = c("idw", "grid", "auto")`. The default is
   unchanged; `"grid"` writes cell values with no interpolation. The seven-band
   contract is unchanged.
@@ -34,6 +85,8 @@
   map captions.
 
 # oystermapR 1.6.1
+
+Not released to CRAN on its own; these fixes are included in 1.7.0.
 
 ## Scoring fixes
 
