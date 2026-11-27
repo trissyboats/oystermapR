@@ -236,8 +236,9 @@ utils::globalVariables(c("x", "y", "value", "cls", "grp"))
 #' lattice), geom_raster when there are very many cells.
 #' @keywords internal
 #' @noRd
-.om_cell_layer <- function(fr, data, mapping, fill = NULL, colour = NULL) {
-  args <- list(data = data, mapping = mapping)
+.om_cell_layer <- function(fr, data, mapping, fill = NULL, colour = NULL,
+                           show.legend = NA) {
+  args <- list(data = data, mapping = mapping, show.legend = show.legend)
   if (!is.null(fill)) args$fill <- fill
   if (!is.null(colour)) { args$colour <- colour; args$linewidth <- 0.3 }
   if (nrow(data) > 3e5) return(do.call(ggplot2::geom_raster, args))
@@ -428,7 +429,9 @@ plot_suitability_map <- function(x,
     d  <- fr$main
     if (!is.null(d)) d$cls <- cut(d$value, br, labels = lv, right = FALSE)
     fill_layer <- list(
-      if (!is.null(d)) .om_cell_layer(fr, d, ggplot2::aes(x = x, y = y, fill = cls)),
+      # show.legend: draw swatches for classes absent from this map too
+      if (!is.null(d)) .om_cell_layer(fr, d, ggplot2::aes(x = x, y = y, fill = cls),
+                                      show.legend = c(fill = TRUE, colour = FALSE)),
       ggplot2::scale_fill_manual(values = cls[lv], breaks = lv, drop = FALSE,
                                  name = "Suitability class",
                                  guide = ggplot2::guide_legend(order = 1))
@@ -552,6 +555,12 @@ plot_confidence_map <- function(result,
                                 base_size         = 12) {
   if (!is.data.frame(result) || !"confidence" %in% names(result) ||
       all(is.na(result$confidence))) {
+    if (is.data.frame(result) && "suitability_evidence" %in% names(result)) {
+      cli::cli_abort(c(
+        "{.arg result} has no confidence values: every location is hard-excluded, or no layer carries any evidence weight.",
+        "i" = "A layer gets no weight without a measured reliability, or if it scores the same everywhere. See {.code attr(result, \"evidence_weights\")}."
+      ))
+    }
     cli::cli_abort(c(
       "{.arg result} has no confidence values: it is a rank-weighted result.",
       "i" = "Confidence exists only under evidence weighting. Run {.code predict_oyster(..., weighting = \"evidence\")}."
@@ -636,7 +645,9 @@ plot_variable_scores <- function(result, vars = NULL, ncol = 3) {
   p <- if (gi$regular) {
     p + ggplot2::geom_tile(width = gi$xstep, height = gi$ystep)
   } else {
-    p + ggplot2::geom_point(shape = 22, size = 1.6, colour = NA)
+    # a transparent outline: colour = NA would make ggplot2 drop every point
+    p + ggplot2::geom_point(shape = 22, size = 1.6, colour = "transparent",
+                            stroke = 0)
   }
   p +
     ggplot2::scale_fill_gradientn(
