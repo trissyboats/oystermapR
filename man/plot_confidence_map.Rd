@@ -33,7 +33,7 @@ plot_confidence_map(
 
 \item{title, subtitle}{Optional character strings.}
 
-\item{caption}{\code{TRUE} (default) adds "oystermapR \if{html}{\out{<version>}} - \if{html}{\out{<species>}}"
+\item{caption}{\code{TRUE} (default) adds \code{"oystermapR <version> - <species>"}
 (species is known when \code{x} came from \code{\link[=predict_oyster]{predict_oyster()}}); \code{FALSE} omits it;
 a string replaces it.}
 

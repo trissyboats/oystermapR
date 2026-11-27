@@ -372,7 +372,7 @@ utils::globalVariables(c("x", "y", "value", "cls", "grp"))
 #'   `"none"` keeps longitude/latitude; or give any CRS string.
 #' @param scalebar,north Logical. Draw the scale bar and north arrow.
 #' @param title,subtitle Optional character strings.
-#' @param caption `TRUE` (default) adds "oystermapR <version> - <species>"
+#' @param caption `TRUE` (default) adds `"oystermapR <version> - <species>"`
 #'   (species is known when `x` came from [predict_oyster()]); `FALSE` omits it;
 #'   a string replaces it.
 #' @param base_size Base font size passed to the ggplot theme (default 12).
