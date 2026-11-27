@@ -2,10 +2,13 @@
 #'
 #' Regular means: unique x and y positions are evenly spaced (allowing missing
 #' cells, so gaps of whole multiples of the step), and no two points share a
-#' cell. Returns a list with `regular`, the x/y steps and the grid dimensions.
+#' cell, and at least `min_fill` of the lattice is occupied. The last test
+#' matters: scattered coordinates rounded to a few decimals all sit on a very
+#' fine lattice that is almost entirely empty, and are not a grid.
+#' Returns a list with `regular`, the x/y steps and the grid dimensions.
 #' @keywords internal
 #' @noRd
-.om_grid_info <- function(lon, lat, tol = 1e-4) {
+.om_grid_info <- function(lon, lat, tol = 1e-4, min_fill = 0.1) {
   no <- list(regular = FALSE)
   ok <- !is.na(lon) & !is.na(lat)
   if (sum(ok) < 4) return(no)
@@ -28,6 +31,7 @@
   ix <- round((round(lon, 9) - gx$min) / gx$step)
   iy <- round((round(lat, 9) - gy$min) / gy$step)
   if (anyDuplicated(cbind(ix, iy)) > 0) return(no)
+  if (length(ix) / (as.numeric(gx$n) * gy$n) < min_fill) return(no)
 
   list(regular = TRUE, xstep = gx$step, ystep = gy$step, nx = gx$n, ny = gy$n)
 }

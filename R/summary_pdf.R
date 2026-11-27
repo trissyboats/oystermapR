@@ -148,7 +148,7 @@ generate_summary_pdf <- function(result,
   row_h   <- 0.037
   col1_x  <- 0.07
   col2_x  <- 0.93
-  start_y <- 0.893
+  start_y <- 0.865   # header row tops out below the subtitle and rule
 
   # Header row
   grid::grid.rect(x = 0.5, y = start_y + row_h * 0.5, width = 0.90, height = row_h,
@@ -389,7 +389,10 @@ generate_summary_pdf <- function(result,
 
     p_hist <- ggplot2::ggplot(scored,
                 ggplot2::aes(x = suitability, fill = bin_class)) +
-      ggplot2::geom_histogram(bins = 20, colour = "white", linewidth = 0.3) +
+      # explicit breaks over [0, 1]: with bins = 20 the top bin overran the
+      # axis limit and was dropped, hiding the highest-scoring locations
+      ggplot2::geom_histogram(breaks = seq(0, 1, 0.05), colour = "white",
+                              linewidth = 0.3) +
       ggplot2::scale_fill_manual(
         values = CLASS_COL[c("High", "Moderate", "Low", "Very Low")],
         name   = "Class",

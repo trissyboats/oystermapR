@@ -219,3 +219,18 @@ test_that("every species can be scored on an ordinary survey", {
     expect_false(inherits(res, "error"), info = paste(sp, if (inherits(res, "error")) conditionMessage(res)))
   }
 })
+
+test_that("read_generic_csv() keeps pH and carbonate columns so they are scored", {
+  f <- system.file("extdata", "example_bay_ctd.csv", package = "oystermapR")
+  ctd <- read_generic_csv(f, spatial_res = 2, verbose = FALSE)
+  expect_true(all(c("ph", "alkalinity") %in% names(ctd)))
+  expect_true(all(ctd$ph > 7 & ctd$ph < 9, na.rm = TRUE))
+
+  g <- tempfile(fileext = ".csv")
+  utils::write.csv(data.frame(lat = rep(56, 3), lon = rep(-5, 3),
+                              pH_total = 8.1, TA = 2300, arag_sat = 2.5),
+                   g, row.names = FALSE)
+  out <- read_generic_csv(g, verbose = FALSE)
+  expect_equal(c(out$ph, out$alkalinity, out$omega_aragonite), c(8.1, 2300, 2.5))
+})
+

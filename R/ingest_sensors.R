@@ -364,7 +364,9 @@ read_generic_csv <- function(file,
                    "current_velocity", "shear_stress", "chlorophyll_a",
                    "turbidity", "slope", "roughness", "substrate_hardness",
                    "sediment_type", "benthic_communities", "biotope",
-                   "fishing_intensity")
+                   "fishing_intensity",
+                   # carbonate chemistry: needed for pH / aragonite scoring
+                   "ph", "alkalinity", "omega_aragonite")
   present_vars <- intersect(oyster_vars, names(raw))
   num_vars     <- setdiff(present_vars, categorical_cols)
   cat_vars     <- intersect(present_vars, categorical_cols)
@@ -474,7 +476,12 @@ read_generic_csv <- function(file,
                             "benthic_community", "bio_community"),
     biotope             = c("biotope", "biotopes", "habitat", "habitat_type"),
     fishing_intensity   = c("fishing_intensity", "fishing", "fishing_observed",
-                            "trawling", "fishing_activity")
+                            "trawling", "fishing_activity"),
+    ph                  = c("ph", "ph_nbs", "ph_total", "seawater_ph"),
+    alkalinity          = c("alkalinity", "total_alkalinity", "ta", "talk",
+                            "alk_umol_kg"),
+    omega_aragonite     = c("omega_aragonite", "omega_arag",
+                            "aragonite_saturation", "arag_sat", "omega")
   )
 
   mapped <- character(0)

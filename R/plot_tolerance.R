@@ -91,8 +91,19 @@ plot_tolerance <- function(species,
   unit        <- base_params$unit %||% ""
 
   # ---- Categorical variable: bar chart ----------------------------------------
-  if (base_params$type == "categorical") {
-    scores  <- base_params$scores
+  if (base_params$type %in% c("categorical", "binary_penalty")) {
+    if (base_params$type == "categorical") {
+      scores <- base_params$scores
+    } else {
+      # the three outcomes .score_row() can return for a penalty flag
+      pen    <- base_params$penalty
+      limit  <- base_params$trawl_depth_max
+      scores <- stats::setNames(
+        c(1, 1 - pen / 2, 1 - pen),
+        c("not observed",
+          paste0("observed, deeper than ", limit, " m or depth unknown"),
+          paste0("observed, ", limit, " m or shallower")))
+    }
     df_cat  <- data.frame(category = names(scores), score = as.numeric(scores),
                           stringsAsFactors = FALSE)
     df_cat  <- df_cat[order(df_cat$score), ]
@@ -251,7 +262,7 @@ plot_tolerance <- function(species,
       ggplot2::scale_y_continuous(limits = c(0, 1),
                                   breaks = seq(0, 1, 0.2),
                                   expand = ggplot2::expansion(mult = c(0, 0.03))) +
-      ggplot2::labs(title = paste(strwrap(auto_title, 48), collapse = "\n"),
+      ggplot2::labs(title = paste(strwrap(auto_title, 30), collapse = "\n"),
                     x = paste(strwrap(x_label, 55), collapse = "\n"),
                     y = "Suitability score [0 - 1]") +
       ggplot2::theme_minimal(base_size = 12) +

@@ -271,3 +271,54 @@ test_that("generate_summary_pdf renders a dense regular grid", {
     generate_summary_pdf(g, out, species = "ostrea_edulis", open = FALSE)))
   expect_true(file.exists(out) && file.size(out) > 1000)
 })
+
+test_that("plot_tolerance() draws binary_penalty variables with the scorer's values", {
+  grDevices::pdf(NULL)
+  on.exit(grDevices::dev.off())
+  tol <- get_species_tolerances("ostrea_edulis")
+  pen <- tol$scored$fishing_intensity$penalty
+  out <- NULL
+  utils::capture.output(out <- plot_tolerance("ostrea_edulis", "fishing_intensity"))
+  d <- if (inherits(out, "ggplot")) out$data else out
+  expect_equal(sort(d$score), sort(c(1, 1 - pen / 2, 1 - pen)))
+  row_score <- function(depth, seen) {
+    oystermapR:::.score_row(list(depth = depth, fishing_intensity = seen),
+                            tol)$variable_scores[["fishing_intensity"]]
+  }
+  expect_true(all(c(row_score(5, TRUE), row_score(500, TRUE),
+                    row_score(5, FALSE)) %in% d$score))
+})
+
+test_that("scattered points rounded to 4 decimals are not mistaken for a grid", {
+  csv <- system.file("extdata", "sample_survey.csv", package = "oystermapR")
+  b <- utils::read.csv(csv)
+  expect_false(oystermapR:::.om_grid_info(b$lon, b$lat)$regular)
+  # a grid with most cells missing (e.g. clipped to a coastline) still counts
+  g <- expand.grid(lon = -5 + 0.001 * 0:19, lat = 56 + 0.001 * 0:19)
+  set.seed(1)
+  g <- g[sample(nrow(g), 120), ]
+  expect_true(oystermapR:::.om_grid_info(g$lon, g$lat)$regular)
+})
+
+test_that("plot_variable_scores() draws every scattered point", {
+  skip_if_not_installed("ggplot2")
+  set.seed(2)
+  d <- data.frame(lon = stats::runif(40, -5.1, -5), lat = stats::runif(40, 56.4, 56.5),
+                  score_depth = stats::runif(40))
+  p <- plot_variable_scores(d)
+  f <- tempfile(fileext = ".pdf")
+  grDevices::pdf(f)
+  on.exit(grDevices::dev.off())
+  expect_no_warning(print(p))
+})
+
+test_that("class-style maps draw a legend swatch for every class", {
+  skip_if_not_installed("ggplot2")
+  g <- expand.grid(lon = -5 + 0.001 * 0:9, lat = 56 + 0.001 * 0:9)
+  g$suitability <- 0.9
+  g$excluded <- FALSE
+  p <- plot_suitability_map(g, style = "classes")
+  expect_true(any(vapply(p$layers, function(l) isTRUE(unname(l$show.legend["fill"])),
+                         logical(1))))
+})
+
