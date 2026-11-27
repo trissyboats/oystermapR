@@ -1,6 +1,6 @@
 Package: oystermapR
 Title: Predict and Map Oyster Growth Suitability from Environmental Data
-Version: 1.6.1.9000
+Version: 1.7.0
 Authors@R:
     person("T", "Tucker", email = "tristantucker48@gmail.com",
            role = c("aut", "cre"),
