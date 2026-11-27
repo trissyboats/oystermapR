@@ -7,10 +7,8 @@
 .nodal_factors(t_mean)
 }
 \arguments{
-\item{t_mean}{POSIXct. Representative timestamp for the survey (typically
-the midpoint of the survey period). Nodal factors vary over months, so
-a single midpoint evaluation is accurate to well within the constituent
-uncertainty budget.}
+\item{t_mean}{POSIXct. A single timestamp. Nodal factors change slowly, so
+the predictor evaluates them once per survey day.}
 }
 \value{
 Named list with elements \code{f} and \code{u}, each a named numeric vector
