@@ -1,8 +1,8 @@
-# oystermapR <img src="https://img.shields.io/badge/version-1.6.1-blue" align="right"/>
+# oystermapR <img src="https://img.shields.io/badge/version-1.7.0-blue" align="right"/>
 
 > Predict and map oyster growth suitability from environmental survey data
 
-`oystermapR` takes tabular sensor data — from ADCPs, CTDs, bathymetric sonar, or standard CSV files — applies species-specific rank-reciprocal weighted scoring rules (each variable's weight is the inverse of its importance rank), and returns per-location suitability scores alongside a five-band GeoTIFF heatmap ready to load in QGIS.
+`oystermapR` takes tabular sensor data — from ADCPs, CTDs, bathymetric sonar, or standard CSV files — applies species-specific rank-reciprocal weighted scoring rules (each variable's weight is the inverse of its importance rank), and returns per-location suitability scores alongside a seven-band GeoTIFF heatmap ready to load in QGIS, and draws maps directly in R.
 
 ---
 
@@ -33,7 +33,7 @@
 ## Installation
 
 ```r
-# From CRAN (once accepted)
+# From CRAN
 install.packages("oystermapR")
 
 # Development version from GitHub
@@ -207,7 +207,7 @@ Cell size is auto-estimated from median nearest-neighbour point spacing when `ce
 `plot_tolerance()` draws the mathematical scoring curve for any species/variable combination directly from the tolerance specification — no dataset needed. Useful for QA, stakeholder communication, and report figures.
 
 ```r
-# Scoring curve with colour-coded zones (optimal = green, excluded = red)
+# Scoring curve with colour-coded zones (optimal = green; beyond the zero points, red where there is a hard exclusion and grey where the score is simply 0)
 plot_tolerance("ostrea_edulis", "temperature")
 
 # All four seasons overlaid
@@ -223,6 +223,49 @@ plot_tolerance("crassostrea_iredalei","dissolved_oxygen")
 ```
 
 For data-driven partial dependence curves from an actual survey, use `sensitivity_analysis()` instead.
+
+---
+
+## Tidal correction
+
+Depths surveyed at different states of the tide need reducing to Chart Datum
+(CD) before they are scored:
+
+`depth_CD = depth_surveyed - tidal_height_above_CD`
+
+> **Corrected in 1.7.0.** Earlier versions added the tidal height, and
+> `auto_tidal_correct()` also had errors in its astronomical terms. Re-run any
+> depths corrected with an earlier version, starting from the raw depths.
+
+```r
+# Tide height from a tide table or gauge (scalar, or one value per row)
+survey <- correct_to_chart_datum(survey, tidal_height_m = 1.4)
+
+# Or predict it: built-in constants for 31 UK and European ports
+survey <- auto_tidal_correct(survey, datetime_col = "date",
+                             tz = "Europe/London")
+
+# Anywhere else (e.g. the Red Sea): supply your own harmonic constants as
+# list(name, lat, lon, Z0, constituents = data.frame(name, amplitude, phase))
+survey <- auto_tidal_correct(survey, port_override = my_station)
+```
+
+---
+
+## Maps in R
+
+| Function | Purpose |
+|----------|---------|
+| `plot_suitability_map()` | Suitability map, continuous or in classes, with scale bar and north arrow |
+| `plot_limiting_map()` | First limiting variable at each location |
+| `plot_variable_scores()` | One panel per variable on a shared 0-1 scale (needs ggplot2) |
+| `plot_confidence_map()` | Confidence under evidence weighting (needs ggplot2) |
+| `save_map()` | Save at A4, A1 poster panel or slide size (needs ggplot2) |
+| `as_suitability_raster()` | Any result column as a `terra` raster |
+| `export_limiting_raster()` | Categorical GeoTIFF of the limiting variable, with `.qml` style |
+
+Without ggplot2, `plot_suitability_map()` and `plot_limiting_map()` draw with
+`terra::plot()`. The vignette section "Making maps in R" walks through them.
 
 ---
 
@@ -332,7 +375,7 @@ save_tolerance_update("ostrea_edulis")
 ## QGIS workflow
 
 ```r
-# Export five-band GeoTIFF + contour lines
+# Export seven-band GeoTIFF + contour lines
 predict_oyster(df, "ostrea_edulis", output_geotiff = "suitability.tif")
 
 # Export matching colour ramp style file
@@ -366,7 +409,7 @@ twice and drop one style on each to show unclassified ground as its own class.
 
 If you use `oystermapR` in published work, please cite:
 
-> Tucker T. (2026). *oystermapR: Predict and Map Oyster Growth Suitability from Environmental Data*. R package version 1.6.1. https://github.com/trissyboats/oystermapR
+> Tucker T. (2026). *oystermapR: Predict and Map Oyster Growth Suitability from Environmental Data*. R package version 1.7.0. https://github.com/trissyboats/oystermapR
 
 ---
 

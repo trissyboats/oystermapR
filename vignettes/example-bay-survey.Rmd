@@ -363,6 +363,13 @@ Under evidence weighting (Step 13) there is also a confidence map. Locations
 below the confidence floor are outlined:
 
 ```{r maps-confidence}
+result_ev <- predict_oyster(
+  survey_clean, "ostrea_edulis",
+  weighting   = "evidence",
+  reliability = c(depth = 0.930, current_velocity = 0.712,   # illustrative
+                  substrate_hardness = 0.402,                # values; see
+                  temperature = 0.88, salinity = 0.79)       # Step 13
+)
 plot_confidence_map(result_ev)
 ```
 
@@ -372,8 +379,10 @@ inverse-distance weighting as the GeoTIFF export. The same choice is available
 when exporting:
 
 ```{r maps-export}
-# Regular grid: write cell values straight into the raster, no interpolation
-export_geotiff(result, "example_bay.tif", method = "grid")
+# "auto" writes cell values straight into the raster when the points form a
+# regular grid, and interpolates otherwise. method = "grid" insists on a grid
+# and stops if the points are scattered, as these survey points are.
+export_geotiff(result, "example_bay.tif", method = "auto")
 
 # A separate categorical GeoTIFF of the limiting variable, with a matching QML
 export_limiting_raster(result, "example_bay_limiting.tif")
@@ -431,12 +440,12 @@ omit it — the scoring model will redistribute its weight across remaining vari
 
 ```{r aragonite-manual, eval = FALSE}
 # Manual calculation: sensors gave pH only, alkalinity approximated
-df$alkalinity <- 2300   # µmol/kg — representative NE Atlantic value
-df$omega_aragonite <- calculate_aragonite(
-  pH          = df$ph,
-  alkalinity  = df$alkalinity,
-  temperature = df$temperature,
-  salinity    = df$salinity
+survey_clean$alkalinity <- 2300   # µmol/kg — representative NE Atlantic value
+survey_clean$omega_aragonite <- calculate_aragonite(
+  pH          = survey_clean$ph,
+  alkalinity  = survey_clean$alkalinity,
+  temperature = survey_clean$temperature,
+  salinity    = survey_clean$salinity
 )
 ```
 
