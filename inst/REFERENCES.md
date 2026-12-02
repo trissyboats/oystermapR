@@ -121,8 +121,8 @@ Australia: the adoption of new technology. *Reviews in Fisheries Science*
 
 Dove M.C. & Sammut J. (2007) Impacts of estuarine acidification on the
 survival and growth of Sydney rock oysters (*Saccostrea glomerata*).
-*Journal of Shellfish Research* 26(4):1169-1176.
-doi:10.2983/0730-8000(2007)26[1169:IOEAOT]2.0.CO;2
+*Journal of Shellfish Research* 26(2):519-527.
+doi:10.2983/0730-8000(2007)26[519:IOEAOS]2.0.CO;2
 
 Parker L.M. et al. (2011) Thermal response of *Saccostrea glomerata* to
 ocean warming and acidification. *Journal of Experimental Marine Biology and
@@ -132,7 +132,7 @@ Ecology* 400(1-2):48-55. doi:10.1016/j.jembe.2011.02.014
 
 Langdon C. & Robinson A.M. (1996) Aquaculture potential of the Suminoe oyster
 (*Crassostrea ariakensis* Fugita 1913). *Aquaculture* 144:321-338.
-doi:10.1016/S0044-8486(96)01295-X
+doi:10.1016/0044-8486(96)01302-6
 
 ### *Magallana ariakensis* (Suminoe oyster)
 
