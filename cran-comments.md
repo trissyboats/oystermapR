@@ -24,7 +24,8 @@ content and does not appear for packages checked on CRAN's Linux machines.
 
 - Local macOS 26.6.2 (aarch64-apple-darwin20), R version 4.4.2 (2024-10-31),
   `R CMD check --as-cran` on the built tarball
-- win-builder (R-release and R-devel): resubmitted, results pending
+- win-builder, R 4.6.2 (2026-10-29 ucrt): Status OK
+- win-builder, R Under development (2026-11-17 r90926 ucrt): Status OK
 
 ## Submission notes
 
