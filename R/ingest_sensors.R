@@ -301,6 +301,25 @@ read_nortek_adcp <- function(file,
 #' @param verbose Logical. Print a summary after loading (default `TRUE`).
 #'
 #' @return A spatially averaged dataframe using oystermapR standard column names.
+#'   `date` is the first observation date in the cell (`"YYYY-MM-DD"`). When the
+#'   file has both depths and dates, there is also a `depth_time` column for
+#'   [auto_tidal_correct()]; see the section below.
+#'
+#' @section Depth times:
+#' The tide depends on the time of day, and one cell can average depths recorded
+#' at different states of the tide. `depth_time` therefore records when the
+#' depth readings in each cell were taken: the timestamp as written in the file
+#' for a single reading, otherwise `"timestamp*n"` entries separated by `";"`,
+#' with one entry per clock minute (a timestamp from that minute and the number
+#' of readings in it). [auto_tidal_correct()] predicts the tide at each entry and
+#' subtracts the weighted mean height from the mean depth, which gives the same
+#' depth (to within the one-minute grouping) as correcting every reading before
+#' averaging.
+#'
+#' `depth_time` is `NA` for a cell with no time of day, or where any depth
+#' reading has a timestamp that cannot be read; [auto_tidal_correct()] then
+#' falls back to `date`. If you edit or replace `depth`, remove `depth_time`
+#' unless it still describes the new values.
 #'
 #' @export
 #' @examples
@@ -351,8 +370,11 @@ read_generic_csv <- function(file,
   raw     <- raw[!is.na(raw$lat) & !is.na(raw$lon), ]
 
   # ---- Date column ------------------------------------------------------------
+  has_depth_time <- all(c("date", "depth") %in% names(raw))
   if ("date" %in% names(raw)) {
-    raw$date <- as.character(as.Date(raw$date))
+    # keep the timestamp as written: auto_tidal_correct() applies `tz` to it
+    raw$.stamp <- trimws(as.character(raw$date))
+    raw$date   <- as.character(as.Date(raw$date))
   }
 
   # ---- Spatial binning --------------------------------------------------------
@@ -376,23 +398,26 @@ read_generic_csv <- function(file,
     raw[[v]] <- suppressWarnings(as.numeric(raw[[v]]))
   }
 
-  # Build grouping expressions
-  agg_list <- list(
-    lat  = ~ mean(lat,  na.rm = TRUE),
-    lon  = ~ mean(lon,  na.rm = TRUE),
-    n_obs = ~ dplyr::n()
-  )
-  if ("date" %in% names(raw)) {
-    agg_list$date <- ~ dplyr::first(stats::na.omit(date))
+  if (has_depth_time) {
+    parsed           <- .parse_survey_time(raw$.stamp)
+    raw$.stamp_ok    <- !is.na(parsed$time)
+    raw$.stamp_clock <- raw$.stamp_ok & !parsed$date_only
   }
 
-  # Group and summarise
+  # Group and summarise. `date` and `depth_time` are summarised here, within the
+  # same groups as everything else; `depth_time` comes before `depth` is
+  # replaced by its mean.
   result <- raw |>
     dplyr::group_by(lat_bin, lon_bin) |>
     dplyr::summarise(
       lat   = mean(lat,  na.rm = TRUE),
       lon   = mean(lon,  na.rm = TRUE),
       n_obs = dplyr::n(),
+      dplyr::across(dplyr::any_of("date"),
+                    ~ dplyr::first(stats::na.omit(.x))),
+      dplyr::across(dplyr::any_of(if (has_depth_time) ".stamp" else character(0)),
+                    ~ .cell_depth_time(.x, !is.na(depth), .stamp_ok, .stamp_clock),
+                    .names = "depth_time"),
       dplyr::across(dplyr::all_of(num_vars),
                     ~ mean(.x, na.rm = TRUE)),
       dplyr::across(dplyr::all_of(cat_vars),
@@ -402,23 +427,6 @@ read_generic_csv <- function(file,
     dplyr::filter(n_obs >= min_obs) |>
     dplyr::select(-lat_bin, -lon_bin)
 
-  if ("date" %in% names(raw)) {
-    # Add date back
-    date_lookup <- raw |>
-      dplyr::mutate(lat_bin = round(lat, spatial_res),
-                    lon_bin = round(lon, spatial_res)) |>
-      dplyr::group_by(lat_bin, lon_bin) |>
-      dplyr::summarise(date = dplyr::first(stats::na.omit(date)), .groups = "drop")
-    result <- dplyr::left_join(
-      result,
-      date_lookup |>
-        dplyr::mutate(lat = round(lat_bin, spatial_res),
-                      lon = round(lon_bin, spatial_res)) |>
-        dplyr::select(lat, lon, date),
-      by = c("lat", "lon")
-    )
-  }
-
   if (verbose) {
     cli::cli_inform(c(
       "v" = "{nrow(result)} spatial cells after averaging.",
@@ -427,6 +435,77 @@ read_generic_csv <- function(file,
   }
 
   result
+}
+
+
+#' Write the `depth_time` value for one cell
+#'
+#' @param stamp Character. Timestamps as written in the input file.
+#' @param has_depth,ok,clock Logical vectors: the row has a depth; its timestamp
+#'   can be read; it states a time of day.
+#' @return One string (see [read_generic_csv()]), or `NA`.
+#' @keywords internal
+.cell_depth_time <- function(stamp, has_depth, ok, clock) {
+  # a mean tide over only some of the averaged depths would be wrong
+  if (!any(clock & has_depth) || !all(ok[has_depth])) return(NA_character_)
+  stamp <- sort(stamp[has_depth])
+  # one entry per clock minute (drop seconds from the key), represented by the
+  # middle timestamp so that long stationary records stay short
+  key    <- sub("([T ]+\\d{1,2}:\\d{2}):\\d{2}(\\.\\d+)?", "\\1", stamp)
+  groups <- split(stamp, factor(key, levels = unique(key)))
+  .encode_depth_time(
+    vapply(groups, function(g) g[ceiling(length(g) / 2)], character(1)),
+    lengths(groups)
+  )
+}
+
+
+#' Join timestamps and weights into a `depth_time` string
+#' @keywords internal
+.encode_depth_time <- function(stamp, weight) {
+  if (length(stamp) == 1) return(unname(stamp))
+  paste0(stamp, "*", signif(weight, 8), collapse = ";")
+}
+
+
+#' Split `depth_time` strings into one row per timestamp
+#'
+#' @param x Character vector of `depth_time` values.
+#' @return A dataframe with columns `row` (index into `x`), `stamp` and
+#'   `weight`. An `NA` or empty value gives one row with an `NA` stamp.
+#' @keywords internal
+.decode_depth_time <- function(x) {
+  parts <- strsplit(as.character(x), ";", fixed = TRUE)
+  parts[lengths(parts) == 0] <- NA_character_
+  entry    <- unlist(parts)
+  weighted <- grepl("*", entry, fixed = TRUE)
+  weight   <- rep(1, length(entry))
+  weight[weighted] <- suppressWarnings(as.numeric(sub("^.*\\*", "", entry[weighted])))
+  data.frame(row    = rep(seq_along(parts), lengths(parts)),
+             stamp  = sub("\\*[^*]*$", "", entry),
+             weight = weight,
+             stringsAsFactors = FALSE)
+}
+
+
+#' Combine `depth_time` for rows that are averaged into one cell
+#'
+#' [stack_surveys()] gives each input row equal weight in the mean depth, so
+#' each row's entries are rescaled to sum to one.
+#'
+#' @param depth_time,date,depth Values for the rows of one output cell.
+#' @return One `depth_time` string, or `NA`.
+#' @keywords internal
+.combine_depth_time <- function(depth_time, date, depth) {
+  use <- !is.na(depth)
+  if (all(is.na(depth_time[use]))) return(NA_character_)
+  # a row without depth times counts at its date (12:00, with a warning)
+  value <- ifelse(is.na(depth_time), as.character(date), depth_time)[use]
+  if (anyNA(value)) return(NA_character_)
+  d <- .decode_depth_time(value)
+  d$weight <- d$weight / stats::ave(d$weight, d$row, FUN = sum)
+  w <- rowsum(d$weight, d$stamp, reorder = FALSE)
+  .encode_depth_time(rownames(w), w[, 1])
 }
 
 
@@ -557,10 +636,19 @@ stack_surveys <- function(..., spatial_res = 4L, verbose = TRUE) {
     )
   }
 
+  # `depth_time` may be missing from some surveys (e.g. saved by an older version)
+  has_depth_time <- any(vapply(dfs, function(d) "depth_time" %in% names(d), logical(1)))
+
   combined <- do.call(rbind, lapply(dfs, function(d) {
-    # Normalise: keep only columns present across all datasets (or fill NA)
+    if (has_depth_time && !"depth_time" %in% names(d)) {
+      d$depth_time <- rep(NA_character_, nrow(d))
+    }
     d
   }))
+  # without a depth column there is nothing for `depth_time` to describe
+  has_depth_time <- has_depth_time && "depth" %in% names(combined)
+  if (!has_depth_time) combined$depth_time <- NULL
+  if (has_depth_time && !"date" %in% names(combined)) combined$date <- NA_character_
 
   # ---- Spatial re-averaging ---------------------------------------------------
   combined$._lat_bin <- round(combined$lat, spatial_res)
@@ -572,7 +660,7 @@ stack_surveys <- function(..., spatial_res = 4L, verbose = TRUE) {
                  "fishing_intensity", "shear_stress_quality",
                  "bins_used", "bins_excluded", "date", "season")
 
-  all_cols  <- setdiff(names(combined), skip_cols)
+  all_cols  <- setdiff(names(combined), c(skip_cols, "depth_time"))
   num_cols  <- setdiff(all_cols, cat_flag)
   cat_cols  <- intersect(all_cols, cat_flag)
 
@@ -583,6 +671,9 @@ stack_surveys <- function(..., spatial_res = 4L, verbose = TRUE) {
     dplyr::summarise(
       lat = mean(lat, na.rm = TRUE),
       lon = mean(lon, na.rm = TRUE),
+      # first, while `depth` and `date` still hold the individual rows
+      dplyr::across(dplyr::any_of("depth_time"),
+                    ~ .combine_depth_time(.x, date, depth)),
       dplyr::across(dplyr::all_of(intersect(num_cols, names(combined))),
                     ~ mean(.x, na.rm = TRUE)),
       dplyr::across(dplyr::all_of(intersect(cat_cols, names(combined))),
@@ -642,9 +733,10 @@ stack_surveys <- function(..., spatial_res = 4L, verbose = TRUE) {
 #' @param verbose Logical. Print a merge summary (default `TRUE`).
 #'
 #' @return A single dataframe with all oystermapR-compatible columns populated
-#'   from their respective sensor sources. Columns that weren't available from
-#'   any sensor will be absent from the result -- [predict_oyster()] handles
-#'   missing columns gracefully.
+#'   from their respective sensor sources. `depth_time` (see
+#'   [read_generic_csv()]) is kept only from the dataset that supplies `depth`.
+#'   Columns that weren't available from any sensor will be absent from the
+#'   result -- [predict_oyster()] handles missing columns gracefully.
 #'
 #' @export
 #' @examples
@@ -711,6 +803,13 @@ merge_sensor_data <- function(...,
     }
     df
   })
+
+  # `depth` is taken from the first dataset that has it, so `depth_time` must
+  # come from that dataset too, never from another sensor
+  depth_from <- which(vapply(keyed, function(d) "depth" %in% names(d), logical(1)))[1]
+  for (i in seq_along(keyed)) {
+    if (!identical(i, depth_from)) keyed[[i]]$depth_time <- NULL
+  }
 
   # ---- Full join across all datasets -----------------------------------------
   merged <- keyed[[1]]

@@ -34,9 +34,10 @@ column).}
 }
 \value{
 A single dataframe with all oystermapR-compatible columns populated
-from their respective sensor sources. Columns that weren't available from
-any sensor will be absent from the result -- \code{\link[=predict_oyster]{predict_oyster()}} handles
-missing columns gracefully.
+from their respective sensor sources. \code{depth_time} (see
+\code{\link[=read_generic_csv]{read_generic_csv()}}) is kept only from the dataset that supplies \code{depth}.
+Columns that weren't available from any sensor will be absent from the
+result -- \code{\link[=predict_oyster]{predict_oyster()}} handles missing columns gracefully.
 }
 \description{
 Takes any number of sensor dataframes (from \code{\link[=read_nortek_adcp]{read_nortek_adcp()}},
