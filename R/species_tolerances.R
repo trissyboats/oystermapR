@@ -1591,7 +1591,7 @@
   #
   #   Dove M.C. & Sammut J. (2007) 'Impacts of estuarine acidification on the
   #   survival and growth of Sydney rock oysters.' Journal of Shellfish Research
-  #   26(4):1169-1176. DOI: 10.2983/0730-8000(2007)26[1169:IOEAOT]2.0.CO;2
+  #   26(2):519-527. DOI: 10.2983/0730-8000(2007)26[519:IOEAOS]2.0.CO;2
   #
   #   O'Connor W.A. & Heasman M.P. (1995) 'Diet and feeding regimens for larval
   #   doughboy scallops, Mimachlamys asperrima (Lamarck).' Aquaculture
@@ -1818,7 +1818,7 @@
   # Primary sources:
   #   Langdon C. & Robinson A.M. (1996) 'Aquaculture potential of the Suminoe
   #   oyster Crassostrea ariakensis Fugita 1913.' Aquaculture 144:321-338.
-  #   DOI: 10.1016/S0044-8486(96)01295-X
+  #   DOI: 10.1016/0044-8486(96)01302-6
   #
   #   Bayne B.L. et al. (2017) op cit.
   #
