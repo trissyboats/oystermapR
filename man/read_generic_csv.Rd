@@ -45,12 +45,33 @@ instead of mean. Default: \code{c("sediment_type", "benthic_communities", "bioto
 }
 \value{
 A spatially averaged dataframe using oystermapR standard column names.
+\code{date} is the first observation date in the cell (\code{"YYYY-MM-DD"}). When the
+file has both depths and dates, there is also a \code{depth_time} column for
+\code{\link[=auto_tidal_correct]{auto_tidal_correct()}}; see the section below.
 }
 \description{
 Reads any sensor CSV (Lowrance BioBase, CTD/probe logger, bathymetric sonar,
 sidescan export, etc.) and maps its columns to the standard oystermapR
 variable names. Performs spatial averaging at a specified resolution.
 }
+\section{Depth times}{
+
+The tide depends on the time of day, and one cell can average depths recorded
+at different states of the tide. \code{depth_time} therefore records when the
+depth readings in each cell were taken: the timestamp as written in the file
+for a single reading, otherwise \code{"timestamp*n"} entries separated by \code{";"},
+with one entry per clock minute (a timestamp from that minute and the number
+of readings in it). \code{\link[=auto_tidal_correct]{auto_tidal_correct()}} predicts the tide at each entry and
+subtracts the weighted mean height from the mean depth, which gives the same
+depth (to within the one-minute grouping) as correcting every reading before
+averaging.
+
+\code{depth_time} is \code{NA} for a cell with no time of day, or where any depth
+reading has a timestamp that cannot be read; \code{\link[=auto_tidal_correct]{auto_tidal_correct()}} then
+falls back to \code{date}. If you edit or replace \code{depth}, remove \code{depth_time}
+unless it still describes the new values.
+}
+
 \examples{
 ctd_f <- system.file("extdata", "example_bay_ctd.csv", package = "oystermapR")
 ctd <- read_generic_csv(ctd_f, verbose = FALSE)
