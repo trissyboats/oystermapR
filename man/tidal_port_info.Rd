@@ -2,26 +2,35 @@
 % Please edit documentation in R/tidal_correction.R
 \name{tidal_port_info}
 \alias{tidal_port_info}
-\title{Look up approximate tidal range for major European survey ports}
+\title{Look up a built-in tide gauge and its approximate tidal levels}
 \usage{
 tidal_port_info(port)
 }
 \arguments{
-\item{port}{Character. Port name (partial, case-insensitive match).}
+\item{port}{Character. Gauge name, case-insensitive. An exact match is used
+if there is one, otherwise a partial match. Names follow the tide gauge
+records, so some differ from earlier versions of the package (for example,
+there is no gauge called \code{"Oban"}; the nearest is \code{"Tobermory"}).}
 }
 \value{
-A one-row dataframe with columns \code{port}, \code{country},
-\code{mhws_m}, \code{mlws_m}, \code{spring_range_m}, \code{cd_below_msl_m}.
+A one-row dataframe with columns \code{port}, \code{country} (ISO 3166-1
+alpha-3), \code{mhws_m}, \code{mlws_m}, \code{cd_below_msl_m} (derived LAT below mean sea
+level), \code{spring_range_m}, \code{lat}, \code{lon}, \code{gauge_id} (TICON-4 record),
+\code{first_year} and \code{last_year} of the record.
 }
 \description{
-Returns the mean spring tidal range (MHWS - MLWS) and typical Chart Datum
-offset from Mean Sea Level for a named port. Useful for a quick sanity check
-on tidal height values before applying \code{\link[=correct_to_chart_datum]{correct_to_chart_datum()}}.
+Returns approximate mean spring high and low water, and the depth of the datum
+below mean sea level, for one of the tide gauges used by
+\code{\link[=auto_tidal_correct]{auto_tidal_correct()}}. Useful for a quick sanity check on tidal height
+values before applying \code{\link[=correct_to_chart_datum]{correct_to_chart_datum()}}.
 
-This is a reference table only -- always use official tide table predictions
-for actual corrections.
+These are \strong{not official tide table values}. All heights are above
+approximate Lowest Astronomical Tide (LAT), derived from the gauge's harmonic
+constants. Mean high and low water springs are estimated as mean sea level
+plus and minus (M2 + S2); the estimate is poor where tides are very small or
+mainly diurnal, and low water is generally less reliable than high water.
 }
 \examples{
-tidal_port_info("oban")
+tidal_port_info("tobermory")
 tidal_port_info("brest")
 }

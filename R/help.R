@@ -198,10 +198,11 @@ oystermapR_help <- function(topic = NULL) {
 
     cli::cli_h3("Automatic correction (recommended)")
     cli::cli_inform(c(
-      "{.fn auto_tidal_correct} finds the nearest standard port (from 31",
-      "UK/European ports), predicts tidal heights for each survey timestamp",
-      "using embedded 5-constituent harmonic models (M2, S2, N2, K1, O1),",
-      "and applies the correction row-by-row. Accuracy is typically \u00b10.3\u20130.5 m.",
+      "{.fn auto_tidal_correct} finds the nearest of 316 European tide gauges,",
+      "predicts tidal heights for each survey timestamp from its harmonic",
+      "constants (up to 22 constituents) and applies the correction row-by-row.",
+      "Heights are above approximate Lowest Astronomical Tide, not an official",
+      "Chart Datum, and exclude weather effects; see ?auto_tidal_correct.",
       " "
     ))
     cli::cli_code(c(
@@ -238,7 +239,7 @@ oystermapR_help <- function(topic = NULL) {
       '  tidal_height_m = tide_gauge_df$height_m)',
       '',
       '# Port datum reference (sanity check on your tidal height value)',
-      'tidal_port_info("oban")'
+      'tidal_port_info("tobermory")'
     ))
     cli::cli_inform(c(
       " ",

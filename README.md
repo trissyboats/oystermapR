@@ -234,14 +234,17 @@ Depths surveyed at different states of the tide need reducing to Chart Datum
 `depth_CD = depth_surveyed - tidal_height_above_CD`
 
 > **Corrected in 1.7.0.** Earlier versions added the tidal height, and
-> `auto_tidal_correct()` also had errors in its astronomical terms. Re-run any
-> depths corrected with an earlier version, starting from the raw depths.
+> `auto_tidal_correct()` also had errors in its astronomical terms and its port
+> constants. Re-run any depths corrected with an earlier version, starting from
+> the raw depths.
 
 ```r
 # Tide height from a tide table or gauge (scalar, or one value per row)
 survey <- correct_to_chart_datum(survey, tidal_height_m = 1.4)
 
-# Or predict it: built-in constants for 31 UK and European ports
+# Or predict it: built-in constants for 316 European tide gauges. Heights are
+# above approximate Lowest Astronomical Tide (not an official Chart Datum) and
+# exclude weather effects
 survey <- auto_tidal_correct(survey, datetime_col = "date",
                              tz = "Europe/London")
 
@@ -249,6 +252,21 @@ survey <- auto_tidal_correct(survey, datetime_col = "date",
 # list(name, lat, lon, Z0, constituents = data.frame(name, amplitude, phase))
 survey <- auto_tidal_correct(survey, port_override = my_station)
 ```
+
+Tide constants: Hart-Davis M, Dettmering D, Seitz F (2025). TICON-4: TIdal
+CONstants based on GESLA-4 sea-level records. SEANOE,
+[doi:10.17882/109129](https://doi.org/10.17882/109129), CC BY 4.0. Converted and
+filtered by `data-raw/build_tide_gauges.R`. TICON-4 is derived from GESLA-4
+(Haigh et al. 2026, [doi:10.5194/essd-2026-809](https://doi.org/10.5194/essd-2026-809)),
+which gathers records from national data providers, including the British
+Oceanographic Data Centre and Channel Coastal Observatory (contains public
+sector information licensed under the
+[Open Government Licence v2.0](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/2/)),
+the Norwegian Hydrographic Service and Marine Institute, Ireland (CC BY 4.0),
+SMHI, FMI, the University of Hawaii Sea Level Center (Caldwell et al. 2015,
+[doi:10.7289/V5V40S7W](https://doi.org/10.7289/V5V40S7W)), SHOM/REFMAR,
+ISPRA and Rijkswaterstaat. The full list with licences is in
+`inst/COPYRIGHTS`.
 
 ---
 

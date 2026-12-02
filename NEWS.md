@@ -29,6 +29,41 @@ it), and then re-run any suitability predictions made from them.
   `Z` or `+hh:mm` offsets are honoured. Date-only values now really do default
   to 12:00, as documented (they were read as 00:00). Layouts that are not year
   first, such as `15/06/2024`, now give `NA` instead of a wrong date.
+- `read_generic_csv()` kept only the date, so `auto_tidal_correct()` on its
+  output (or a `merge_sensor_data()` of it) predicted every tide at 12:00. When
+  a file has depths and dates, the output now also has a `depth_time` column
+  recording when the depth readings in each cell were taken. `date` is
+  unchanged. With its default arguments `auto_tidal_correct()` uses
+  `depth_time`: for an averaged cell it predicts the tide at each time (readings
+  grouped by clock minute) and subtracts the weighted mean height, which gives
+  the same depth (to within the one-minute grouping) as correcting each reading
+  before averaging, even across visits on different days. (Drying cells can
+  differ, because negative depths are set to 0 after averaging.)
+  `stack_surveys()` combines `depth_time`, and `merge_sensor_data()` keeps it
+  only from the dataset that supplies `depth`.
+  Re-read the raw files to get the column: data saved by an earlier version does
+  not have it. The ADCP readers still return only a date: they output no depth,
+  and their times do not say when another sensor measured it.
+
+- **The built-in port table has been replaced.** The 31 sets of constants in
+  earlier versions did not match tide gauge data or the sources they cited:
+  the main tidal phase was wrong by 60 degrees or more at 20 ports, errors
+  reached several metres, and the datum offset was often not mean sea level
+  above Chart Datum. The new table has 316 European tide gauges from TICON-4
+  (Hart-Davis et al., 2025, <https://doi.org/10.17882/109129>, CC BY 4.0) with
+  up to 22 constituents.
+- Predicted heights are now relative to approximate Lowest Astronomical Tide,
+  derived from each gauge's constants. It is not an official Chart Datum (in
+  Oslo, for example, Chart Datum is 0.30 m below LAT).
+- Gauge names have changed and coverage differs. Some earlier port names have no
+  gauge (including Oban, Falmouth, Portland, Bristol, Swansea, Greenock,
+  Belfast, Barmouth, Fleetwood and Helgoland): `auto_tidal_correct()` uses the
+  nearest gauge within `max_port_dist_km`, which may be much farther away, or
+  applies no correction.
+- `tidal_port_info()` now reports the built-in gauges. Its high and low water
+  values are estimates, `country` is a three-letter code, and it has new columns
+  `lat`, `lon`, `gauge_id`, `first_year` and `last_year`.
+- `add_intertidal_flag()` uses the new table, so its results change.
 
 New in `auto_tidal_correct()`, appended after the existing arguments:
 
@@ -38,6 +73,10 @@ New in `auto_tidal_correct()`, appended after the existing arguments:
 
 ## Other fixes
 
+- `read_generic_csv()` returned `date = NA` for any cell whose mean position was
+  not exactly on the `spatial_res` grid, which is most cells that average two or
+  more readings. Season detection was then skipped for those rows. **This can
+  change scores:** re-read such files and re-run their predictions.
 - **Changes scores for some inputs:** `read_generic_csv()` silently dropped
   `ph`, `alkalinity` and `omega_aragonite` columns, so pH and aragonite
   saturation were never scored for data read with it. They are now kept (with
