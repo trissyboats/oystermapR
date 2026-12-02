@@ -21,8 +21,9 @@
 #'   (above the highest astronomical tide; excluded from scoring)
 #'
 #' MHWS above CD is approximated from the harmonic constituents of the
-#' nearest port as: `Z0 + 1.1 * (M2_H + S2_H)` -- the 10% factor accounts
-#' for minor constituents not included in the 5-constituent model.
+#' nearest tide gauge as: `Z0 + 1.1 * (M2_H + S2_H)` -- a 10% margin above the
+#' mean spring estimate. `Z0` is derived approximate LAT (see
+#' [auto_tidal_correct()]).
 #'
 #' This flag is used internally by [score_locations()] to give *Magallana
 #' gigas* (Pacific oyster) full depth scores for intertidal cells, reflecting
@@ -93,7 +94,7 @@ add_intertidal_flag <- function(df,
 
   # \u2500\u2500 Derive MHWS above CD from harmonic constituents \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500
   # MHWS \u2248 Z0 + 1.1 * (M2_H + S2_H)
-  # The 1.1 factor adds ~10% for N2 and other minor constituents.
+  # The 1.1 factor adds a ~10% margin for N2 and other minor constituents.
   FALLBACK_MHWS <- 6.0  # conservative fallback (m above CD)
 
   if (nearest_dist <= max_port_dist_km) {
@@ -114,7 +115,7 @@ add_intertidal_flag <- function(df,
       "!" = paste0("Survey centroid is {round(nearest_dist,1)} km from nearest port ",
                    "(threshold {max_port_dist_km} km)."),
       "i" = "Using fallback MHWS of {FALLBACK_MHWS} m above CD.",
-      "i" = "Increase {.arg max_port_dist_km} or use {.arg mhws_override} for accuracy."
+      "i" = "A larger {.arg max_port_dist_km} uses the nearest gauge instead, but its tidal range may not represent the survey area."
     ))
   }
 

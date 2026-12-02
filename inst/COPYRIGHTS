@@ -1,0 +1,87 @@
+TIDE GAUGE CONSTANTS (R/sysdata.rda)
+===================================
+
+The built-in tide gauge constants are adapted from:
+
+  Hart-Davis M, Dettmering D, Seitz F (2025). TICON-4: TIdal CONstants based on
+  GESLA-4 sea-level records. SEANOE. https://doi.org/10.17882/109129
+  Licensed under Creative Commons Attribution 4.0 International
+  (https://creativecommons.org/licenses/by/4.0/).
+
+Changes: records were filtered to a subset of European coastal gauges and 22
+constituents, amplitudes converted from centimetres to metres, phase lags
+wrapped to 0-360 degrees, and a datum offset (Z0) derived. The authors of
+TICON-4 do not endorse these changes.
+
+TICON-4 is derived from the GESLA-4 sea-level dataset:
+
+  Haigh ID, Marcos M, Talke SA, Carneiro-Barros JE, Hague BS, Thompson P,
+  Wilson S, Nagaraj M, Beemster JGW, Kenwright C, Martin A, Quadrado GP,
+  Wahl T, Hart-Davis MG (2026). GESLA Version 4: Further Enhancements to the
+  Global Higher-Frequency Sea-Level Dataset. Earth System Science Data
+  Discussions (preprint). https://doi.org/10.5194/essd-2026-809
+  Dataset: https://doi.org/10.5281/zenodo.22712060 and https://www.gesla.org
+
+The GESLA-4 authors ask users to cite Caldwell et al. (2015) as well, for the
+University of Hawaii Sea Level Center records:
+
+  Caldwell PC, Merrifield MA, Thompson PR (2015). Sea level measured by tide
+  gauges from global oceans - the Joint Archive for Sea Level holdings (NCEI
+  Accession 0019568), Version 5.5. NOAA National Centers for Environmental
+  Information. https://doi.org/10.7289/V5V40S7W
+
+
+ORIGINAL DATA PROVIDERS
+=======================
+
+GESLA-4 gathers records from national and research data providers, each with
+its own terms. The table below lists the providers whose records contribute
+gauges to the 316 in this package, how many gauges each supplies, and the
+licence recorded for that provider in Table 1 of the GESLA-4 paper. In that
+table every provider listed here is marked as allowing research and
+consultancy use. Gauge identifiers (gauge_id in tidal_port_info()) end with the
+provider code.
+
+Providers whose records require attribution under their stated licence:
+
+  BODC      British Oceanographic Data Centre, UK National Tide Gauge Network.
+            41 gauges. Open Government Licence v2.0.
+  CCO       Channel Coastal Observatory (UK). 15 gauges.
+            Open Government Licence v2.0.
+            Contains public sector information licensed under the Open
+            Government Licence v2.0
+            (https://www.nationalarchives.gov.uk/doc/open-government-licence/version/2/).
+  NHS       Norwegian Hydrographic Service (Kartverket). 23 gauges.
+            CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/).
+  MI_C      Marine Institute, Ireland (Irish National Tide Gauge Network,
+            coastal sites). 20 gauges. CC BY 4.0.
+  SMHI      Swedish Meteorological and Hydrological Institute. 53 gauges.
+            Terms: http://www.smhi.se/data/oppna-data/information-om-oppna-data/villkor-for-anvandning-1.30622
+  FMI       Finnish Meteorological Institute. 14 gauges.
+            Open data licence: https://en.ilmatieteenlaitos.fi/open-data-licence
+  UHSLC_RQ, UHSLC_FD
+            University of Hawaii Sea Level Center, research quality and fast
+            delivery records. 9 gauges. Terms:
+            https://uhslc.soest.hawaii.edu/erddap/tabledap/global_daily_rqds.html
+            Cite Caldwell et al. (2015), above.
+
+Providers for which GESLA-4 records no licence ("Unspecified" or "N/A"); they
+are credited here although no condition is stated:
+
+  REFMAR    Reseaux de reference des observations maregraphiques (SHOM,
+            France). 51 gauges.
+  ISPRA     Istituto Superiore per la Protezione e la Ricerca Ambientale,
+            Italy. 36 gauges.
+  RWS_HIST  Rijkswaterstaat, The Netherlands (historic series). 35 gauges.
+  IEO       Instituto Espanol de Oceanografia, Spain. 9 gauges.
+  BFG       Bundesanstalt fuer Gewaesserkunde, Germany. 5 gauges.
+  DMI       Danish Meteorological Institute. 3 gauges.
+  DA_MM     Data archaeology records, Spain. 1 gauge.
+  ESEAS     European Sea-Level Service (copied from GESLA-2). 1 gauge.
+
+Providers whose terms require extra permission for commercial use (CMEMS, UZ,
+CV) are excluded. Records from WSV and recent RWS series are excluded for data
+quality reasons (see data-raw/build_tide_gauges.R).
+
+This summary reports GESLA's review of provider terms. Check each provider's
+current terms before relying on it for any use not covered above.

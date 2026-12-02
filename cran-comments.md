@@ -52,11 +52,21 @@ are unchanged from 1.6.0, and `ggplot2` stays in `Suggests`.
   lunar node and a wrong O1 equilibrium argument, and could drop the time of day
   when parsing some timestamp formats. Depths corrected by earlier versions
   should be recomputed; NEWS.md says so prominently.
+- Tidal constants: the 31-port table used by `auto_tidal_correct()` did not match
+  tide gauge data and is replaced by 316 gauges adapted from TICON-4
+  (<doi:10.17882/109129>, CC BY 4.0; see `inst/COPYRIGHTS`), stored in
+  `R/sysdata.rda` (54 KB). Gauge names, the datum (now approximate Lowest
+  Astronomical Tide) and the output of `tidal_port_info()` change, which affects
+  `add_intertidal_flag()` too.
 - Scoring: `substrate_hardness` was inverted, and the `hard_max`, `tidal_max`
   and `min_for_food` limits were ignored for optimal-range variables.
   Suitability scores change for affected inputs.
 - `read_generic_csv()` dropped `ph`, `alkalinity` and `omega_aragonite`
   columns; they are now kept and scored.
+- `read_generic_csv()` kept only the date, so later tidal correction assumed
+  12:00. It now also returns a `depth_time` column (when the file has depths and
+  dates), which `auto_tidal_correct()` uses. It also returned `date = NA` for
+  most cells that averaged several readings; the date is now kept.
 - `plot_tolerance()` no longer errors for `fishing_intensity`.
 - `generate_summary_pdf()`: the histogram's top bin is now drawn, and dense or
   gridded results are drawn with the new map function.

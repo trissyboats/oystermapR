@@ -12,11 +12,12 @@ the predictor evaluates them once per survey day.}
 }
 \value{
 Named list with elements \code{f} and \code{u}, each a named numeric vector
-indexed by constituent name (M2, S2, N2, K1, O1).
+indexed by constituent name.
 }
 \description{
 Computes the 18.6-year lunar nodal modulation factors f (amplitude scale)
-and u (phase correction in degrees) for M2, S2, N2, K1, O1 at a given epoch.
+and u (phase correction in degrees) for each supported constituent at a given
+epoch.
 
 Formulae from Schureman (1940) Tables 2 & 3; same as those used by
 UKHO, NOAA, and most modern tidal prediction software.

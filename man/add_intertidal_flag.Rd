@@ -49,8 +49,9 @@ Astronomical Tide (LAT), so:
 }
 
 MHWS above CD is approximated from the harmonic constituents of the
-nearest port as: \code{Z0 + 1.1 * (M2_H + S2_H)} -- the 10\% factor accounts
-for minor constituents not included in the 5-constituent model.
+nearest tide gauge as: \code{Z0 + 1.1 * (M2_H + S2_H)} -- a 10\% margin above the
+mean spring estimate. \code{Z0} is derived approximate LAT (see
+\code{\link[=auto_tidal_correct]{auto_tidal_correct()}}).
 
 This flag is used internally by \code{\link[=score_locations]{score_locations()}} to give \emph{Magallana
 gigas} (Pacific oyster) full depth scores for intertidal cells, reflecting

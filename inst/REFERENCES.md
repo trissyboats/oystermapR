@@ -365,5 +365,27 @@ directions and digressions. *Integrative and Comparative Biology* 46:282–297.
 
 ## Tidal Correction
 
+Hart-Davis M, Dettmering D, Seitz F (2025). TICON-4: TIdal CONstants based on
+GESLA-4 sea-level records. SEANOE. https://doi.org/10.17882/109129 (CC BY 4.0).
+Source of the built-in tide gauge constants; amplitudes converted to metres,
+phases wrapped to 0-360 degrees, and records filtered. The datum offset (Z0) is
+derived by oystermapR and is not part of TICON-4.
+
+Haigh I D et al. (2026). GESLA Version 4: Further Enhancements to the Global
+Higher-Frequency Sea-Level Dataset. *Earth System Science Data Discussions*
+(preprint). https://doi.org/10.5194/essd-2026-809. Dataset:
+https://doi.org/10.5281/zenodo.22712060. TICON-4 is derived from it; original
+data providers and their licences are listed in `inst/COPYRIGHTS`.
+
+Caldwell P C, Merrifield M A, Thompson P R (2015). Sea level measured by tide
+gauges from global oceans - the Joint Archive for Sea Level holdings (NCEI
+Accession 0019568), Version 5.5. NOAA National Centers for Environmental
+Information. https://doi.org/10.7289/V5V40S7W (University of Hawaii Sea Level
+Center records; GESLA-4 asks users to cite it.)
+
+Haigh I D et al. (2023). GESLA Version 3: a major update to the global
+higher-frequency sea-level dataset. *Geoscience Data Journal* 10:293-314.
+https://doi.org/10.1002/gdj3.174
+
 Pugh D.T. (1987) *Tides, Surges and Mean Sea Level*. Wiley, Chichester.
 ISBN: 0-471-91505-X.

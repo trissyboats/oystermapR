@@ -40,6 +40,8 @@ Description: Predicts spatial suitability for oyster growth from environmental
     track relatedness, with inverse mapping of where each lineage is more likely
     to occur and which source population suits a site.
 License: GPL (>= 3)
+Copyright: See file inst/COPYRIGHTS for the built-in tide gauge data (TICON-4,
+    CC BY 4.0, and the original data providers named there).
 URL: https://github.com/trissyboats/oystermapR
 BugReports: https://github.com/trissyboats/oystermapR/issues
 Encoding: UTF-8

@@ -18,12 +18,32 @@
   # hour angle of the mean Sun: 180 degrees at 00:00 UT, 15 degrees per hour
   hour_angle <- 180 + 15 * (secs %% 86400) / 3600
 
+  p1 <- 281.220833 + 1.719175 * cent + 0.000453 * cent^2             # solar perigee
+  T1 <- hour_angle
+
   V <- list(
-    M2 = 2 * hour_angle + 2 * h - 2 * s,
-    S2 = 2 * hour_angle,
-    N2 = 2 * hour_angle + 2 * h - 3 * s + p,
-    K1 = hour_angle + h - 90,
-    O1 = hour_angle + h - 2 * s + 90
+    M2 = 2 * T1 + 2 * h - 2 * s,
+    S2 = 2 * T1,
+    N2 = 2 * T1 + 2 * h - 3 * s + p,
+    K1 = T1 + h - 90,
+    O1 = T1 + h - 2 * s + 90,
+    K2 = 2 * T1 + 2 * h,
+    P1 = T1 - h + 90,
+    Q1 = T1 + h - 3 * s + p + 90,
+    `2N2` = 2 * T1 + 2 * h - 4 * s + 2 * p,
+    MU2 = 2 * T1 + 4 * h - 4 * s,
+    NU2 = 2 * T1 + 4 * h - 3 * s - p,
+    L2 = 2 * T1 + 2 * h - s - p + 180,
+    T2 = 2 * T1 - h + p1,
+    M4 = 4 * T1 + 4 * h - 4 * s,
+    MS4 = 4 * T1 + 2 * h - 2 * s,
+    MN4 = 4 * T1 + 4 * h - 5 * s + p,
+    M6 = 6 * T1 + 6 * h - 6 * s,
+    `2MS6` = 6 * T1 + 4 * h - 4 * s,
+    SA = h - p1,
+    SSA = 2 * h,
+    MM = s - p,
+    MF = 2 * s
   )
 
   rad <- pi / 180
@@ -36,6 +56,15 @@
   u <- list(M2 = u_m, S2 = 0, N2 = u_m,
             K1 = -8.86 * sin(n1) + 0.68 * sin(2 * n1),
             O1 = 10.80 * sin(n1) - 1.34 * sin(2 * n1))
+  for (k in c("2N2", "MU2", "NU2", "L2", "MS4")) { f[[k]] <- f_m; u[[k]] <- u_m }
+  for (k in c("M4", "MN4", "2MS6")) { f[[k]] <- f_m^2; u[[k]] <- 2 * u_m }
+  f$M6 <- f_m^3; u$M6 <- 3 * u_m
+  for (k in c("P1", "T2", "SA", "SSA")) { f[[k]] <- 1; u[[k]] <- 0 }
+  f$Q1 <- f$O1; u$Q1 <- u$O1
+  f$K2 <- 1.0241 + 0.2863 * cos(n1) + 0.0083 * cos(2 * n1)
+  u$K2 <- -17.74 * sin(n1) + 0.68 * sin(2 * n1)
+  f$MM <- 1 - 0.130 * cos(n1); u$MM <- 0
+  f$MF <- 1.043 + 0.414 * cos(n1); u$MF <- -23.7 * sin(n1) + 2.7 * sin(2 * n1)
 
   height <- rep(Z0, length(secs))
   for (k in names(amp)) {
@@ -120,6 +149,21 @@ test_that("predictor agrees with an independent reference to < 1 mm over 30 days
   st <- .test_station()
   amp   <- stats::setNames(as.list(st$constituents$amplitude), st$constituents$name)
   phase <- stats::setNames(as.list(st$constituents$phase), st$constituents$name)
+
+  every <- names(oystermapR:::.sigma_deg_hr)
+  all_amp   <- stats::setNames(as.list(rep(0.1, length(every))), every)
+  all_phase <- stats::setNames(as.list(seq(5, 355, length.out = length(every))), every)
+  all_st <- c(list(Z0 = 2), Map(c, all_amp, all_phase))
+  all_times <- seq(as.POSIXct("2026-11-05", tz = "UTC"), by = "hour",
+                   length.out = 720)
+  for (k in every) {
+    one <- list(Z0 = 0)
+    one[[k]] <- all_st[[k]]
+    expect_lt(max(abs(
+      oystermapR:::.predict_harmonic_heights(all_times, one) -
+        .ref_predict(all_times, 0, all_amp[k], all_phase[k]))), 0.0005,
+      label = paste("largest difference for", k))
+  }
 
   for (start in c("2024-06-01", "2026-11-05", "2031-02-10")) {
     times <- seq(as.POSIXct(start, tz = "UTC"), by = "hour", length.out = 720)
@@ -240,8 +284,72 @@ test_that("malformed port_override errors clearly", {
   bad(function(s) { s$constituents <- list(M2 = c(1, 2)); s }, "dataframe")
   bad(function(s) { s$constituents$phase <- NULL; s }, "phase")
   bad(function(s) { s$constituents <- s$constituents[0, ]; s }, "no rows")
-  bad(function(s) { s$constituents$name[1] <- "P1"; s }, "Unsupported")
+  bad(function(s) { s$constituents$name[1] <- "XX9"; s }, "Unsupported")
   bad(function(s) { s$constituents$name[2] <- "M2"; s }, "more than once")
   bad(function(s) { s$constituents$amplitude[1] <- -1; s }, "amplitude")
   bad(function(s) { s$constituents$phase[1] <- NA; s }, "phase")
+})
+
+# -- Built-in tide gauges ------------------------------------------------------
+
+test_that("the built-in gauge table is complete and well formed", {
+  gauges <- oystermapR:::.harmonic_ports
+  expect_gt(length(gauges), 300)
+  expect_false(anyDuplicated(names(gauges)) > 0)
+  ok <- vapply(gauges, function(g) {
+    k <- intersect(names(g), names(oystermapR:::.sigma_deg_hr))
+    all(c("M2", "S2") %in% k) && is.finite(g$Z0) && g$Z0 > 0 &&
+      all(vapply(g[k], function(v) v[1] >= 0 && v[2] >= 0 && v[2] <= 360,
+                 logical(1)))
+  }, logical(1))
+  expect_true(all(ok))
+})
+
+test_that("Z0 puts the lowest predicted tide close to zero", {
+  times <- seq(as.POSIXct("2017-01-01", tz = "UTC"),
+               as.POSIXct("2035-12-31", tz = "UTC"), by = "hour")
+  for (name in c("Dover", "Brest", "Bergen")) {
+    low <- min(oystermapR:::.predict_harmonic_heights(
+      times, oystermapR:::.harmonic_ports[[name]]))
+    expect_lt(abs(low), 0.05)
+  }
+})
+
+# Official hourly astronomical predictions, 2026-11-27 00:00 to 2026-11-28 00:00
+# UTC, retrieved 2026-11-27. These come from the tide authorities, not from this
+# package, so they catch wrong constants, which the tests above cannot.
+#   Bergen: (c) Kartverket, CC BY 4.0, cm above Chart Datum
+#   Dublin Port: (c) Marine Institute, CC BY 4.0, m above LAT
+.official <- list(
+  list(gauge = "Bergen", lat = 60.398, lon = 5.321, height = c(
+    162.8, 142.3, 112.3, 80.7, 55.9, 45.1, 51.4, 71.1, 97.6, 125.5, 150.3,
+    166.1, 167.0, 151.6, 124.1, 91.9, 62.8, 44.1, 40.6, 52.4, 74.8, 102.5,
+    130.6, 153.1, 163.1) / 100),
+  list(gauge = "Dublin Port", lat = 53.346, lon = -6.222, height = c(
+    4.10, 4.19, 3.86, 3.11, 2.13, 1.26, 0.83, 0.95, 1.52, 2.32, 3.09, 3.70,
+    4.13, 4.32, 4.14, 3.52, 2.55, 1.53, 0.81, 0.61, 0.93, 1.62, 2.42, 3.12,
+    3.66))
+)
+
+test_that("built-in gauges agree with official tide predictions", {
+  times <- as.POSIXct("2026-11-27", tz = "UTC") + 3600 * (0:24)
+  for (station in .official) {
+    df <- data.frame(lat = station$lat, lon = station$lon, depth = 20,
+                     date = times)
+    out <- suppressWarnings(auto_tidal_correct(df, verbose = FALSE))
+    error <- out$tidal_height_pred_m - station$height
+    expect_lt(sqrt(mean(error^2)), 0.10, label = paste(station$gauge, "RMSE"))
+    expect_lt(max(abs(error)), 0.20, label = paste(station$gauge, "max error"))
+  }
+})
+
+test_that("tidal_port_info reports a built-in gauge", {
+  info <- suppressMessages(tidal_port_info("dover"))
+  expect_identical(info$port, "Dover")
+  expect_gt(info$mhws_m, info$mlws_m)
+  expect_equal(info$spring_range_m, info$mhws_m - info$mlws_m, tolerance = 0.02)
+  expect_equal(info$cd_below_msl_m,
+               round(oystermapR:::.harmonic_ports$Dover$Z0, 2))
+  expect_error(tidal_port_info("atlantis"), "not found")
+  expect_error(tidal_port_info(""), "single gauge name")
 })

@@ -49,7 +49,9 @@ search is made and \code{max_port_dist_km} is ignored. Elements:
 \item{\code{lat}, \code{lon}}{Station position in decimal degrees (WGS84).}
 \item{\code{Z0}}{Height of mean sea level above Chart Datum, in metres.}
 \item{\code{constituents}}{Dataframe with columns \code{name} (any of \code{"M2"},
-\code{"S2"}, \code{"N2"}, \code{"K1"}, \code{"O1"}; others are not supported),
+\code{"S2"}, \code{"N2"}, \code{"K1"}, \code{"O1"}, \code{"K2"}, \code{"P1"}, \code{"Q1"}, \code{"2N2"},
+\code{"MU2"}, \code{"NU2"}, \code{"L2"}, \code{"T2"}, \code{"M4"}, \code{"MS4"}, \code{"MN4"}, \code{"M6"},
+\code{"2MS6"}, \code{"SA"}, \code{"SSA"}, \code{"MM"}, \code{"MF"}; others are not supported),
 \code{amplitude} (metres) and \code{phase} (Greenwich phase lag in degrees,
 referred to UTC). Phase lags quoted for a local time zone must be
 converted first.}
@@ -63,29 +65,75 @@ used for each row.
 \description{
 Finds the nearest standard port to the survey area, checks whether it is
 within a configurable distance threshold, predicts tidal heights for every
-survey timestamp using embedded 5-constituent harmonic models
-(M2, S2, N2, K1, O1), and applies \code{\link[=correct_to_chart_datum]{correct_to_chart_datum()}} automatically,
+survey timestamp from embedded harmonic constants (up to 22 constituents),
+and applies \code{\link[=correct_to_chart_datum]{correct_to_chart_datum()}} automatically,
 giving \code{depth_CD = depth_surveyed - tidal_height}.
 
-\strong{Sites outside the built-in table:} the embedded ports are all in the UK and
-Europe. For anywhere else (for example the Red Sea), obtain harmonic
+\strong{Averaged depths:} \code{\link[=read_generic_csv]{read_generic_csv()}} adds a \code{depth_time} column listing
+when the depth readings in each cell were recorded, and \code{\link[=stack_surveys]{stack_surveys()}} and
+\code{\link[=merge_sensor_data]{merge_sensor_data()}} carry it with \code{depth}. With the default
+\code{datetime_col = "date"} and \code{depth_col = "depth"}, \code{depth_time} is used
+wherever it is filled in: the tide is predicted at each time and the weighted
+mean height is subtracted, which matches correcting every reading before
+averaging to within the one-minute grouping (except in drying cells, because negative depths are set to 0
+after averaging). Other rows use \code{date}. The ADCP readers return only a
+date, and their times say nothing about when another sensor recorded depth.
+
+\strong{Datum:} predicted heights, and so corrected depths, are relative to
+\emph{approximate} Lowest Astronomical Tide (LAT), derived from each gauge's own
+constants. This is close to Chart Datum at many European ports but it is not
+an official Chart Datum. Compared with published values at 23 gauges, the
+height of mean sea level above datum differed by 0.10 m (median), within
+0.30 m at 20, and by up to 0.60 m (Newport, Bristol Channel). Differences are
+expected where Chart Datum is set apart from LAT: in Oslo it is 0.30 m below
+LAT. If you need depths on an official datum, supply official heights to
+\code{\link[=correct_to_chart_datum]{correct_to_chart_datum()}}, or an official \code{Z0} through \code{port_override}.
+
+\strong{Sites outside the built-in table:} the embedded gauges are all in European
+waters. For anywhere else (for example the Red Sea), obtain harmonic
 constants for a local station from its hydrographic authority or a tide
 gauge analysis and pass them as \code{port_override}.
 
 \strong{Changed in 1.7.0:} earlier versions added the tidal height instead of
-subtracting it, and computed the lunar nodal corrections and the O1 phase
-incorrectly. Re-run any depths corrected with an earlier version, starting
-from the raw depths.
+subtracting it, computed the lunar nodal corrections and the O1 phase
+incorrectly, and used a table of 31 port constants that did not match tide
+gauge data (errors of several metres at some ports). That table has been
+replaced. Re-run any depths corrected with an earlier version, starting from
+the raw depths. Port names have changed: see \code{\link[=tidal_port_info]{tidal_port_info()}}.
 
-No external data or internet connection is required. Harmonic constituent
-data (amplitude and Greenwich phase lag) for 31 UK and European ports are
-embedded in the package.
+No external data or internet connection is required. Harmonic constants
+(amplitude and Greenwich phase lag) for 316 European tide gauges are embedded
+in the package. They come from TICON-4 (Hart-Davis, Dettmering and Seitz,
+2025, \doi{10.17882/109129}, CC BY 4.0), an analysis of GESLA-4 tide gauge
+records. Amplitudes were converted to metres, phases wrapped to 0-360
+degrees, and records filtered (see \code{data-raw/build_tide_gauges.R} in the
+source repository). Coverage is uneven and some places have no gauge nearby.
 
-\strong{Accuracy:} 5-constituent predictions are typically accurate to +/-0.15--0.35 m
-at the standard port. Accuracy degrades with distance from the port and in
-areas with complex tidal dynamics (e.g. the Bristol Channel, inner fjords).
-For safety-critical work, use official UKHO EasyTide predictions and supply
-them manually via \code{\link[=correct_to_chart_datum]{correct_to_chart_datum()}}.
+\strong{Data providers:} GESLA-4 (Haigh et al., 2026, \doi{10.5194/essd-2026-809})
+gathers records from national data providers. The gauges here come mainly
+from the British Oceanographic Data Centre and the Channel Coastal
+Observatory (UK), the Norwegian Hydrographic Service (Kartverket), the Marine
+Institute (Ireland), the Swedish Meteorological and Hydrological Institute,
+the Finnish Meteorological Institute, the University of Hawaii Sea Level
+Center (Caldwell et al., 2015, \doi{10.7289/V5V40S7W}), SHOM/REFMAR (France),
+ISPRA (Italy) and Rijkswaterstaat (Netherlands), with a few from other
+agencies. The UK records contain public sector information licensed under the
+Open Government Licence v2.0. The Norwegian and Irish records are CC BY 4.0.
+The full list, with licences and counts, is in
+\code{system.file("COPYRIGHTS", package = "oystermapR")}.
+
+\strong{Accuracy:} compared with official hourly predictions for March 2027 at 12
+gauges in Norway (Kartverket) and Ireland (Marine Institute), always at the
+gauge itself, root-mean-square error was 0.02-0.07 m at 10 of them (largest
+single error 0.16 m). At Oslo and Stavanger, where tides are small, heights
+were 0.37 m and 0.26 m too low, almost all of it a constant datum offset;
+with the mean difference removed, error was 0.02-0.04 m at all 12. No UK,
+French or other official predictions were compared. These figures are for
+the astronomical tide only: wind and air pressure can move the real water
+level by much more. Accuracy is worse away from a gauge, especially in
+estuaries, straits and inlets. For safety-critical or regulatory work, use
+official tide predictions or gauge observations with
+\code{\link[=correct_to_chart_datum]{correct_to_chart_datum()}}.
 
 \strong{Requirements:} The dataframe must contain a datetime column of \code{POSIXct},
 \code{Date} or character values. Character values are read year first, e.g.
@@ -103,7 +151,8 @@ df <- data.frame(
   depth = c(5.5, 12.0, 8.3),
   date  = as.POSIXct("2024-06-15 10:30:00", tz = "UTC")
 )
-# Automatic correction: finds Oban as nearest port, predicts tidal heights
+# Automatic correction: finds the nearest gauge (Tobermory, about 43 km),
+# predicts tidal heights
 df_corrected <- auto_tidal_correct(df, datetime_col = "date")
 df_corrected[, c("depth", "tidal_height_pred_m")]
 
