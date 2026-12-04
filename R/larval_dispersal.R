@@ -59,7 +59,7 @@
 # Ostrea lurida             |  3\u201310 days | lecithotrophic   | Trimble et al. (2009);
 #                           |            |                  | Kimbro et al. (2019)
 # Crassostrea virginica     | 14\u201328 days | planktotrophic   | Kennedy et al. (1996)
-# Saccostrea glomerata      | 10\u201314 days | planktotrophic   | Nell (2002)
+# Saccostrea glomerata      | 10\u201314 days | planktotrophic   | Nell (1993)
 # Magallana sikamea         | 14\u201321 days | planktotrophic   | Langdon & Robinson (1996)
 # Magallana ariakensis      | 14\u201321 days | planktotrophic   | Calvo et al. (2001);
 #                           |            |                  | Zhang et al. (2012)
@@ -171,7 +171,7 @@
     pld_mean_days = 12,
     larval_type   = "planktotrophic",
     settlement_note = paste0(
-      "Planktotrophic larvae; PLD ~10-14 days (Nell 2002). ",
+      "Planktotrophic larvae; PLD ~10-14 days (Nell 1993). ",
       "Warm Australian estuary temperatures accelerate larval development. ",
       "Local within-estuary recruitment predominates."
     )

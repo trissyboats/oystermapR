@@ -13,7 +13,15 @@ constituents, amplitudes converted from centimetres to metres, phase lags
 wrapped to 0-360 degrees, and a datum offset (Z0) derived. The authors of
 TICON-4 do not endorse these changes.
 
-TICON-4 is derived from the GESLA-4 sea-level dataset:
+The TICON-4 authors also ask that the original TICON paper be cited:
+
+  Piccioni G, Dettmering D, Bosch W, Seitz F (2019). TICON: TIdal CONstants
+  based on GESLA sea-level records from globally located tide gauges.
+  Geoscience Data Journal 6(2):97-104. https://doi.org/10.1002/gdj3.72
+
+TICON-4 is derived from the GESLA-4 sea-level dataset. TICON-4 states that it
+used "GESLA-4 (Haigh et al., 2023, updated)", an earlier release than the
+Zenodo version 4.1 below; the dataset DOI given here is the current release.
 
   Haigh ID, Marcos M, Talke SA, Carneiro-Barros JE, Hague BS, Thompson P,
   Wilson S, Nagaraj M, Beemster JGW, Kenwright C, Martin A, Quadrado GP,
@@ -82,6 +90,10 @@ are credited here although no condition is stated:
 Providers whose terms require extra permission for commercial use (CMEMS, UZ,
 CV) are excluded. Records from WSV and recent RWS series are excluded for data
 quality reasons (see data-raw/build_tide_gauges.R).
+
+The package bundles derived harmonic constants (amplitudes and phases), not
+sea-level observations. TICON-4 is published under CC BY 4.0 without
+per-record exceptions; GESLA-4 places record-level conditions on the user.
 
 This summary reports GESLA's review of provider terms. Check each provider's
 current terms before relying on it for any use not covered above.
