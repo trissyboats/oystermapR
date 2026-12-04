@@ -25,10 +25,11 @@ Berlin Oyster Recommendation: moving from advocacy to concerted action to
 restore a key ecosystem engineer. *Aquatic Living Resources* 32:13.
 doi:10.1051/alr/2019012
 
-Pogoda B. et al. (2023) Assessment of European flat oyster *Ostrea edulis*
-(Linnaeus, 1758) habitat suitability in the North Sea and adjacent waters.
-*Aquatic Conservation: Marine and Freshwater Ecosystems* 33(9):940-960.
-doi:10.1002/aqc.3928
+Pogoda B., Hausen T., Rothe M., Bakker F., Hauser S., Colsoul B., Dureuil M.,
+Krause J. et al. (2023) Come, tell me how you live: Habitat suitability
+analysis for *Ostrea edulis* restoration. *Aquatic Conservation: Marine and
+Freshwater Ecosystems* 33(7):678-695. doi:10.1002/aqc.3928
+(Title, issue and pages corrected in 1.7.0; the DOI was already right.)
 
 Shelmerdine R.L. & Leslie B. (2009) Defining habitat thresholds for the
 European flat oyster *Ostrea edulis*: a review of available literature.
@@ -49,7 +50,10 @@ Laing I. & Walker P. (2003) The status of *Ostrea edulis* in England and Wales.
 Cognie B. et al. (2001) Selection in situ of large suspended particles by the
 oyster *Crassostrea gigas*. *Mar Ecol Prog Ser* 218:105–116.
 
-Bayne B.L. (2017) *Biology of Oysters*. Academic Press. ISBN: 978-0-12-803471-4.
+Bayne B.L. (2017) *Biology of Oysters*. Developments in Aquaculture and Fisheries
+Science 41. Academic Press. ISBN: 978-0-12-803471-4. doi:10.1016/C2014-0-04247-5
+(Some notes cite this as "Bayne et al. 2017"; the *Annual Review of Marine
+Science* article once given for it does not exist.)
 
 Ruesink J.L. et al. (2005) Introduction of non-native oysters: ecosystem effects
 and restoration implications. *Annual Review of Ecology, Evolution, and Systematics*
@@ -115,18 +119,30 @@ pp. 467-513.
 
 ### *Saccostrea glomerata* (Sydney rock oyster)
 
-Nell J.A. (2002) Farming the Sydney rock oyster (*Saccostrea glomerata*) in
-Australia: the adoption of new technology. *Reviews in Fisheries Science*
-10(3-4):153-176. doi:10.1080/20026491051728
+Nell J.A. (1993) Farming the Sydney rock oyster (*Saccostrea commercialis*) in
+Australia. *Reviews in Fisheries Science* 1(2):97-120.
+doi:10.1080/10641269309388537
+(Cited in the notes before 1.7.0 as "Nell 2002"; the 2002 *Reviews in
+Fisheries Science* article once given for it does not exist, and this is the
+probable intended source. Values citing it have not been checked against it.)
 
 Dove M.C. & Sammut J. (2007) Impacts of estuarine acidification on the
 survival and growth of Sydney rock oysters (*Saccostrea glomerata*).
 *Journal of Shellfish Research* 26(2):519-527.
 doi:10.2983/0730-8000(2007)26[519:IOEAOS]2.0.CO;2
 
-Parker L.M. et al. (2011) Thermal response of *Saccostrea glomerata* to
-ocean warming and acidification. *Journal of Experimental Marine Biology and
-Ecology* 400(1-2):48-55. doi:10.1016/j.jembe.2011.02.014
+Dove M.C. & O'Connor W.A. (2007) Salinity and temperature tolerance of
+Sydney rock oysters *Saccostrea glomerata* during early ontogeny. *Journal of
+Shellfish Research* 26(4):939-947. doi:10.2983/0730-8000(2007)26[939:SATTOS]2.0.CO;2
+(Replaces "O'Connor & Heasman (1995)", cited before 1.7.0 for the 26-35 PSU
+spat optimum: that paper is about scallop larval diets. Dove & O'Connor report
+best spat growth at 35 ppt; the 26-35 PSU range itself is unconfirmed.)
+
+Parker L.M., Ross P.M. & O'Connor W.A. (2011) Populations of the Sydney rock
+oyster, *Saccostrea glomerata*, vary in response to ocean acidification.
+*Marine Biology* 158:689-697. doi:10.1007/s00227-010-1592-4
+(The DOI given before 1.7.0 belonged to an unrelated paper. The 35 C lethal
+limit in the notes has not been checked against this paper.)
 
 ### *Magallana sikamea* (Kumamoto oyster)
 
@@ -183,15 +199,22 @@ Asia-Pacific, 2005. FAO Fisheries Circular No. 1017. Rome: FAO.
 
 ### *Ostrea chilensis* (Chilean oyster)
 
-Jeffs A. et al. (2023) Dredge oyster (*Ostrea chilensis*) aquaculture in
-New Zealand: current status and future prospects. *New Zealand Journal of
-Marine and Freshwater Research* 57(S1):S52-S72.
-doi:10.1080/00288330.2023.2197004
+Jeffs A.G., Hooker S.H., Creese R.G. (1997) Variability in life history
+characters of the Chilean oyster *Tiostrea chilensis*. *New Zealand Journal of
+Marine and Freshwater Research* 31:487-495. doi:10.1080/00288330.1997.9516782
 
-Paul-Burke K. & Burke J. (2019) Using Maori knowledge to assist understanding
-and management of tipa (*Ostrea chilensis*) in declining habitat in Foveaux
-Strait, New Zealand. *New Zealand Journal of Marine and Freshwater Research*
-53(2):262-276. doi:10.1080/00288330.2018.1539487
+Jeffs A.G., Hickman R.W. (2000) Reproductive activity in a pre-epizootic wild
+population of the Chilean oyster, *Ostrea chilensis*. *Aquaculture*
+183:241-253. doi:10.1016/S0044-8486(99)00297-5
+
+(These replace "Jeffs A. et al. (2023) ... NZJMFR 57(S1):S52-S72", which does
+not exist. Neither has been checked against the package's values.)
+
+Michael K.P. (2018) Distributions of settlers suggest greater dispersal and
+mixing of *Ostrea chilensis* larvae in Foveaux Strait, New Zealand. *New Zealand Journal of
+Marine and Freshwater Research* 53(2):222-243. doi:10.1080/00288330.2018.1545677
+(Distribution only. Replaces "Paul-Burke & Burke (2019)", which does not
+exist; the real Paul-Burke et al. (2018) is about *Perna canaliculus*.)
 
 ### *Ostrea denselamellosa* (Korean flat oyster)
 

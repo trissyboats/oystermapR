@@ -20,10 +20,14 @@
   # ===========================================================================
   # Ostrea edulis \u2014 European Flat Oyster
   #
-  # Primary source: Pogoda B. et al. (2023) 'Assessment of European flat oyster
-  #   Ostrea edulis (Linnaeus, 1758) habitat suitability in the North Sea and
-  #   adjacent waters.' Aquatic Conservation 33(9):940-960.
+  # Primary source: Pogoda B. et al. (2023) 'Come, tell me how you live:
+  #   Habitat suitability analysis for Ostrea edulis restoration.' Aquatic
+  #   Conservation: Marine and Freshwater Ecosystems 33(7):678-695.
   #   DOI: 10.1002/aqc.3928
+  #   (Corrected 4 Dec 2026: the title, issue and pages given before were
+  #   wrong; the DOI was right. Table 1 of this paper is the source of the
+  #   shear-stress, chlorophyll, current-velocity, temperature, salinity and
+  #   oxygen criteria.)
   #
   # Seasonal temperature bounds: Helm M.M. et al. (2004) 'Hatchery Culture of
   #   Bivalves.' FAO Fisheries Technical Paper No. 471. Rome: FAO.
@@ -36,7 +40,7 @@
     common_name  = "European Flat Oyster",
     latin_name   = "Ostrea edulis",
     region       = "NE Atlantic, North Sea, Mediterranean",
-    data_quality = "high",   # high / medium / low \u2014 confidence in tolerance values
+    data_quality = "high",   # kept after the Dec 2026 evidence review: 13 of 22 values directly sourced, every exclusion limit sourced (inst/EVIDENCE.csv)
 
     # -------------------------------------------------------------------------
     # EXCLUSION FACTORS
@@ -147,7 +151,11 @@
         rank = 3,
         type = "categorical",
         scores = c(
-          "quiniadella_spisula" = 1.00, "chlamys_opercularis" = 0.90,
+          # Goniadella-Spisula community (Pogoda et al. 2023, Table 1). The key
+          # was misspelled "quiniadella_spisula" before 1.7.0; that spelling
+          # is kept as an alias so existing data still scores the same.
+          "goniadella_spisula" = 1.00, "quiniadella_spisula" = 1.00,
+          "chlamys_opercularis" = 0.90,
           "mixed_bivalve" = 0.75, "polychaete_dominated" = 0.50,
           "sparse" = 0.40, "macroalgae" = 0.35, "seagrass" = 0.30,
           "none_recorded" = 0.50, "unknown" = 0.50
@@ -197,7 +205,7 @@
         optimal_min = 7.9,  optimal_max = 8.3,
         poor_min    = 7.6,  acceptable_max = 8.5, absolute_max = 8.6,
         unit = "pH units",
-        note = "Shell calcification impaired below pH 7.8; optimal 7.9-8.3 for NE Atlantic coastal water. Hard lower bound 7.6 (chronic sub-lethal stress). Source: Gazeau et al. (2010) ICES J Mar Sci 67; Bamber (1990) Mar Biol 107."
+        note = "Shell calcification impaired below pH 7.8; optimal 7.9-8.3 for NE Atlantic coastal water. Hard lower bound 7.6 (chronic sub-lethal stress). Source cited as Gazeau et al. (2010) ICES J Mar Sci 67 (not found; likely the Gazeau et al. 2013 Mar Biol 160 review) and Bamber (1990) J Exp Mar Biol Ecol 143:181-191 (not checked)."
       ),
 
       omega_aragonite = list(
@@ -206,7 +214,7 @@
         optimal_min = 1.8,  optimal_max = 3.5,
         poor_min    = 1.0,  acceptable_max = 4.5, absolute_max = 5.5,
         unit = "Omega (dimensionless)",
-        note = "O. edulis is sensitive to aragonite undersaturation; larvae strongly impaired below Omega 1.5, adults below Omega 1.0. Optimal 1.8-3.5 reflects typical NE Atlantic shelf conditions. Source: Gazeau et al. (2010); Bamber (1990)."
+        note = "O. edulis is sensitive to aragonite undersaturation; larvae strongly impaired below Omega 1.5, adults below Omega 1.0. Optimal 1.8-3.5 reflects typical NE Atlantic shelf conditions. Source cited as Gazeau et al. (2010) (not found; likely the 2013 Mar Biol 160 review) and Bamber (1990) J Exp Mar Biol Ecol 143 (not checked)."
       ),
 
       slope = list(
@@ -233,7 +241,7 @@
         poor_min    = 4.0, acceptable_min = 5.0,
         acceptable_max = 14.0, absolute_max = 20.0,
         unit = "mg/L",
-        note = "Scored above exclusion threshold; rewards well-oxygenated sites. Optimal 6-10 mg/L. Source: Newell (2004) ICES CM."
+        note = "Scored above exclusion threshold; rewards well-oxygenated sites. Optimal 6-10 mg/L. Source cited as Newell (2004) ICES CM (not found)."
       )
     ),
 
@@ -285,9 +293,11 @@
   #   Rome: FAO Fisheries and Aquaculture Department.
   #   URL: https://www.fao.org/fishery/docs/CDrom/aquaculture/I1129m/file/en/en_pacificcuppedoyster.htm
   #
-  #   Bayne B.L. et al. (2017) 'The Physiology of Oysters of the Genus
-  #   Crassostrea and Ostrea.' Annual Review of Marine Science 9:503-531.
-  #   DOI: 10.1146/annurev-marine-122414-034127
+  #   Bayne B.L. (2017) Biology of Oysters. Developments in Aquaculture and
+  #   Fisheries Science 41. Academic Press. DOI: 10.1016/C2014-0-04247-5
+  #   (Corrected 4 Dec 2026: previously cited as "Bayne et al. (2017) Annual
+  #   Review of Marine Science 9:503-531", which does not exist. Chapter and
+  #   page support for the values that cite Bayne has not been checked.)
   #
   #   Rico-Villa B. et al. (2009) 'Influence of phytoplankton diet mixtures
   #   on microalgae consumption, larval development, and settlement of the
@@ -306,7 +316,7 @@
     common_name  = "Pacific Oyster",
     latin_name   = "Magallana gigas",
     region       = "Global; widely farmed in NW Europe",
-    data_quality = "high",
+    data_quality = "high",  # kept after the Dec 2026 evidence review: 9 of 20 values directly sourced, every exclusion limit sourced (inst/EVIDENCE.csv)
 
     exclusions = list(
       temperature = list(
@@ -444,7 +454,7 @@
         optimal_min = 7.8,  optimal_max = 8.3,
         poor_min    = 7.5,  acceptable_max = 8.5, absolute_max = 8.6,
         unit = "pH units",
-        note = "M. gigas is more tolerant of low pH than O. edulis; larvae impaired below pH 7.6, adults below 7.5. Optimal 7.8-8.3. Source: Gazeau et al. (2010); Kurihara et al. (2007) Mar Ecol Prog Ser 346."
+        note = "M. gigas is more tolerant of low pH than O. edulis; larvae impaired below pH 7.6, adults below 7.5. Optimal 7.8-8.3. Source: Gazeau et al. (2010; not found, likely the 2013 Mar Biol review); Kurihara et al. (2007) Mar Ecol Prog Ser 346."
       ),
 
       omega_aragonite = list(
@@ -453,7 +463,7 @@
         optimal_min = 1.6,  optimal_max = 3.5,
         poor_min    = 0.8,  acceptable_max = 4.5, absolute_max = 5.5,
         unit = "Omega (dimensionless)",
-        note = "M. gigas shows moderate resilience to low Omega; adults can survive short-term undersaturation. Larvae more sensitive (Omega < 1.5 impairs shell growth). Source: Kurihara et al. (2007); Gazeau et al. (2010)."
+        note = "M. gigas shows moderate resilience to low Omega; adults can survive short-term undersaturation. Larvae more sensitive (Omega < 1.5 impairs shell growth). Source: Kurihara et al. (2007); Gazeau et al. (2010; not found, likely the 2013 Mar Biol review)."
       ),
 
       slope = list(
@@ -481,7 +491,7 @@
         poor_min    = 3.0, acceptable_min = 4.0,
         acceptable_max = 14.0, absolute_max = 20.0,
         unit = "mg/L",
-        note = "Scored above exclusion threshold. M. gigas more tolerant of low DO than O. edulis; optimal 5-10 mg/L. Source: Bayne et al. (2017)."
+        note = "Scored above exclusion threshold. M. gigas more tolerant of low DO than O. edulis; optimal 5-10 mg/L. Source: Bayne (2017) Biology of Oysters."
       )
     ),
 
@@ -709,7 +719,7 @@
         optimal_min = 7.8,  optimal_max = 8.3,
         poor_min    = 7.5,  acceptable_max = 8.5, absolute_max = 8.6,
         unit = "pH units",
-        note = "Estimated from C. gigas analogy (closely related). Iberian estuarine populations may encounter lower pH episodically during upwelling events. Source: Gazeau et al. (2010)."
+        note = "Estimated from C. gigas analogy (closely related). Iberian estuarine populations may encounter lower pH episodically during upwelling events. Source: Gazeau et al. (2010; not found, likely the 2013 Mar Biol review)."
       ),
 
       omega_aragonite = list(
@@ -1354,9 +1364,11 @@
   #   URL: https://www.fao.org/fishery/docs/CDrom/aquaculture/I1129m/file/en/
   #        en_crassostreavirginica.htm
   #
-  #   Bayne B.L. et al. (2017) 'The Physiology of Oysters of the Genus
-  #   Crassostrea and Ostrea.' Annual Review of Marine Science 9:503-531.
-  #   DOI: 10.1146/annurev-marine-122414-034127
+  #   Bayne B.L. (2017) Biology of Oysters. Developments in Aquaculture and
+  #   Fisheries Science 41. Academic Press. DOI: 10.1016/C2014-0-04247-5
+  #   (Corrected 4 Dec 2026: previously cited as "Bayne et al. (2017) Annual
+  #   Review of Marine Science 9:503-531", which does not exist. Chapter and
+  #   page support for the values that cite Bayne has not been checked.)
   #
   #   Shumway S.E. (1996) 'Natural Environmental Factors.' In: Kennedy et al.
   #   (1996) op cit., pp. 467-513.
@@ -1375,7 +1387,7 @@
     common_name  = "Eastern Oyster",
     latin_name   = "Crassostrea virginica",
     region       = "Atlantic coast of North America; Gulf of Mexico",
-    data_quality = "high",
+    data_quality = "high",  # kept after the Dec 2026 evidence review: 11 of 20 values directly sourced, every exclusion limit sourced (inst/EVIDENCE.csv)
 
     exclusions = list(
 
@@ -1520,7 +1532,7 @@
         optimal_min = 7.8,  optimal_max = 8.3,
         poor_min    = 7.5,  acceptable_max = 8.5, absolute_max = 8.6,
         unit = "pH units",
-        note = "Estuarine species; tolerates wider pH range than open-coast oysters. Chesapeake Bay pH 7.5-8.2 typical; growth impaired below pH 7.5 sustained. Source: Gazeau et al. (2010); Miller et al. (2009) Aquat Biol."
+        note = "Estuarine species; tolerates wider pH range than open-coast oysters. Chesapeake Bay pH 7.5-8.2 typical; growth impaired below pH 7.5 sustained. Source: Gazeau et al. (2010; not found, likely the 2013 Mar Biol review); Miller et al. (2009) Aquat Biol."
       ),
 
       omega_aragonite = list(
@@ -1546,7 +1558,7 @@
         poor_min    = 2.5, acceptable_min = 4.0,
         acceptable_max = 14.0, absolute_max = 20.0,
         unit = "mg/L",
-        note = "Highly tolerant of low DO (estuarine species); optimal 5-10 mg/L. Source: Lenihan & Peterson (1998) Mar Ecol Prog Ser."
+        note = "Highly tolerant of low DO (estuarine species); optimal 5-10 mg/L. Source: Lenihan & Peterson (1998) Ecol Appl 8:128-140."
       )
     ),
 
@@ -1585,21 +1597,33 @@
   # Saccostrea glomerata -- Sydney Rock Oyster
   #
   # Primary sources:
-  #   Nell J.A. (2002) 'Farming the Sydney rock oyster (Saccostrea glomerata)
-  #   in Australia: the adoption of new technology.' Reviews in Fisheries
-  #   Science 10(3-4):153-176. DOI: 10.1080/20026491051728
+  #   Nell J.A. (1993) 'Farming the Sydney rock oyster (Saccostrea
+  #   commercialis) in Australia.' Reviews in Fisheries Science 1(2):97-120.
+  #   DOI: 10.1080/10641269309388537
+  #   (Corrected 4 Dec 2026: previously cited as "Nell (2002) Reviews in
+  #   Fisheries Science 10(3-4):153-176", which does not exist; this 1993
+  #   paper is the probable intended source, and the notes now cite it as
+  #   "Nell 1993". Those values have not been checked against it.)
   #
   #   Dove M.C. & Sammut J. (2007) 'Impacts of estuarine acidification on the
   #   survival and growth of Sydney rock oysters.' Journal of Shellfish Research
   #   26(2):519-527. DOI: 10.2983/0730-8000(2007)26[519:IOEAOS]2.0.CO;2
   #
-  #   O'Connor W.A. & Heasman M.P. (1995) 'Diet and feeding regimens for larval
-  #   doughboy scallops, Mimachlamys asperrima (Lamarck).' Aquaculture
-  #   133:133-149.
+  #   Dove M.C. & O'Connor W.A. (2007) 'Salinity and temperature tolerance of
+  #   Sydney rock oysters Saccostrea glomerata during early ontogeny.' Journal
+  #   of Shellfish Research 26(4):939-947.
+  #   DOI: 10.2983/0730-8000(2007)26[939:SATTOS]2.0.CO;2
+  #   (Corrected 4 Dec 2026: the notes cited "O'Connor & Heasman (1995)" for the
+  #   26-35 PSU optimum. The O'Connor & Heasman paper (Aquaculture 158:289-303,
+  #   1997) is about scallop larval diets, so it is not a source for this.)
   #
-  #   Parker L.M. et al. (2011) 'Thermal response of the Sydney rock oyster...'
-  #   Journal of Experimental Marine Biology and Ecology 400:48-55.
-  #   DOI: 10.1016/j.jembe.2011.02.014
+  #   Parker L.M., Ross P.M. & O'Connor W.A. (2011) 'Populations of the Sydney
+  #   rock oyster, Saccostrea glomerata, vary in response to ocean
+  #   acidification.' Marine Biology 158:689-697.
+  #   DOI: 10.1007/s00227-010-1592-4
+  #   (Corrected 4 Dec 2026: the DOI given before belonged to an unrelated
+  #   paper. The 35 C lethal limit in the notes has not been checked against
+  #   this paper.)
   #
   #   NSW DPI (2021) 'Sydney rock oyster aquaculture manual.' NSW Department of
   #   Primary Industries, Fisheries, Aquaculture report.
@@ -1612,7 +1636,7 @@
     common_name  = "Sydney Rock Oyster",
     latin_name   = "Saccostrea glomerata",
     region       = "East coast of Australia (NSW, Queensland)",
-    data_quality = "medium",
+    data_quality = "low",  # was "medium"; lowered/raised after the Dec 2026 evidence review (inst/EVIDENCE.csv)
 
     exclusions = list(
 
@@ -1630,7 +1654,7 @@
         min_cold  = 10,  max = 45,
         min_warm  = 15,  temp_pivot = 25,
         unit = "psu",
-        note = "Field range 0-42 PSU in cultivation areas; optimal 26-35 PSU for spat growth (O'Connor & Heasman 1995). Low salinity (<10 PSU) during flood events causes mass mortality."
+        note = "Field range 0-42 PSU in cultivation areas; optimal 26-35 PSU for spat growth (source unconfirmed; Dove & O'Connor 2007 report best spat growth at 35 ppt). Low salinity (<10 PSU) during flood events causes mass mortality."
       ),
       dissolved_oxygen = list(
         min = 2.0,  optimal_min = 5.0,
@@ -1647,7 +1671,7 @@
         optimal_min = 22,  optimal_max = 30,
         poor_min    = 12,  acceptable_max = 33, absolute_max = 36,
         unit = "celsius",
-        note = "Season-aware; see seasonal_overrides. Optimal spat growth 23-30\u00b0C (Nell 2002); year-round subtidal growth in northern NSW."
+        note = "Season-aware; see seasonal_overrides. Optimal spat growth 23-30\u00b0C (Nell 1993); year-round subtidal growth in northern NSW."
       ),
 
       fishing_intensity = list(
@@ -1682,7 +1706,7 @@
         min_for_food = 0.05,  optimal_min = 0.08,  optimal_max = 0.25,
         tidal_max    = 0.40,  hard_max    = 0.65,
         unit = "m/s",
-        note = "Estuarine tidal regime typical in NSW lease areas. Estimated from aquaculture site characteristics (Nell 2002); species-specific field measurements sparse."
+        note = "Estuarine tidal regime typical in NSW lease areas. Estimated from aquaculture site characteristics (Nell 1993); species-specific field measurements sparse."
       ),
 
       salinity = list(
@@ -1691,7 +1715,7 @@
         optimal_min = 26,  optimal_max = 35,
         poor_min    = 10,  acceptable_max = 42,
         unit = "psu",
-        note = "Optimal 26-35 PSU for larval settlement and spat growth (O'Connor & Heasman 1995)."
+        note = "Optimal 26-35 PSU for larval settlement and spat growth (source unconfirmed; Dove & O'Connor 2007 report best spat growth at 35 ppt)."
       ),
 
       sediment_type = list(
@@ -1777,7 +1801,7 @@
         poor_min    = 3.0, acceptable_min = 4.0,
         acceptable_max = 14.0, absolute_max = 20.0,
         unit = "mg/L",
-        note = "Intertidal-dominant; DO fluctuates with emersion/tidal cycles. Optimal 5-10 mg/L. Source: Nell (2002) Reviews in Aquaculture."
+        note = "Intertidal-dominant; DO fluctuates with emersion/tidal cycles. Optimal 5-10 mg/L. Source: Nell (1993)."
       )
     ),
 
@@ -1799,7 +1823,7 @@
           type = "optimal_range",
           optimal_min = 22,  optimal_max = 30,
           poor_min    = 18,  acceptable_max = 33, absolute_max = 36,
-          note = "Peak spawning and fastest growth (Nell 2002). Northern NSW and QLD: summer above 28\u00b0C is normal; southern populations (Merimbula) rarely exceed 24\u00b0C."
+          note = "Peak spawning and fastest growth (Nell 1993). Northern NSW and QLD: summer above 28\u00b0C is normal; southern populations (Merimbula) rarely exceed 24\u00b0C."
         ),
         autumn = list(
           type = "optimal_range",
@@ -1856,7 +1880,7 @@
         min_cold  = 15,  max = 40,
         min_warm  = 18,  temp_pivot = 22,
         unit = "psu",
-        note = "Narrower optimum (20-25 PSU) than M. gigas. Estimated from restricted cultivation range in southern Japan (Bayne et al. 2017)."
+        note = "Narrower optimum (20-25 PSU) than M. gigas. Estimated from restricted cultivation range in southern Japan (Bayne 2017)."
       ),
       dissolved_oxygen = list(
         min = 2.0,  optimal_min = 5.0,
@@ -1881,7 +1905,7 @@
         type = "threshold_decay",
         optimal_max = 0.30,  hard_max = 0.60,
         unit = "N/m^2",
-        note = "Estimated from M. gigas analogue (Bayne et al. 2017)."
+        note = "Estimated from M. gigas analogue (Bayne 2017)."
       ),
 
       chlorophyll_a = list(
@@ -1994,16 +2018,19 @@
   #   Ostrea edulis -- Intermediate-scale grow-out in Virginia.'
   #   Journal of Shellfish Research 20(1):175-185.
   #
-  #   MDPI Biology (2025) Thermal tolerance assessment of Magallana ariakensis.
+  #   Li et al. (2025) 'Thermal Tolerance of Crassostrea (Magallana)
+  #   ariakensis to Nuclear Plant Warm Water Discharge.' Biology 14(3):311.
   #   DOI: 10.3390/biology14030311
+  #   (Cited in the notes below as "MDPI (2025)". A check on 4 Dec 2026 did
+  #   not find the ~36 C upper limit or the 18-28 C optimum in this paper.)
   #
   #   Langdon C. & Robinson A.M. (1996) op cit.
   #
   # Data quality: LOW -- limited English-language peer-reviewed data.
   # Most published literature is in Chinese. Salinity and current tolerance
   # parameters estimated from river-estuary habitat characteristics and limited
-  # comparative grow-out data (Calvo et al. 2001). Temperature parameters from
-  # MDPI (2025) thermal assessment.
+  # comparative grow-out data (Calvo et al. 2001). Temperature parameters were
+  # attributed to Li et al. (2025); see the note on that reference above.
   # Treat output for this species with caution.
   #
   # NOTE: Currently under regulatory review in several US states (ICES 2007
@@ -2022,7 +2049,7 @@
       temperature = list(
         min = 5,  max = 35,
         unit = "celsius",
-        note = "MDPI (2025) thermal tolerance assessment: upper critical temperature ~36\u00b0C; growth suppressed below 8\u00b0C. Broader cold tolerance than M. sikamea."
+        note = "Upper critical temperature ~36\u00b0C (cited as MDPI 2025; not found in Li et al. 2025, the likely paper); growth suppressed below 8\u00b0C. Broader cold tolerance than M. sikamea."
       ),
       salinity = list(
         min_cold  = 3,   max = 40,
@@ -2045,7 +2072,7 @@
         optimal_min = 18,  optimal_max = 28,
         poor_min    = 8,   acceptable_max = 32, absolute_max = 35,
         unit = "celsius",
-        note = "MDPI (2025): optimal thermal range 18-28\u00b0C; Calvo et al. (2001): grew competitively with C. virginica at 15-25\u00b0C. No seasonal overrides -- see data_quality = 'low'."
+        note = "Optimal thermal range 18-28\u00b0C (cited as MDPI 2025; not found in Li et al. 2025); Calvo et al. (2001): grew competitively with C. virginica at 15-25\u00b0C. No seasonal overrides -- see data_quality = 'low'."
       ),
 
       shear_stress = list(
@@ -2151,7 +2178,7 @@
         poor_min    = 2.5, acceptable_min = 3.5,
         acceptable_max = 14.0, absolute_max = 20.0,
         unit = "mg/L",
-        note = "Estuarine Chinese coastal species; tolerates moderate hypoxia. Estimated from Wan et al. (2012) literature."
+        note = "Estuarine Chinese coastal species; tolerates moderate hypoxia. Estimated; the cited Wan et al. (2012) could not be found."
       )
     ),
 
@@ -2805,19 +2832,24 @@
   #   purpuratus larvae through treatment with potential probiotic bacteria.'
   #   Aquaculture 138:259-266.
   #
-  #   Jeffs A. et al. (2023) 'Dredge oyster (Ostrea chilensis) aquaculture in
-  #   New Zealand: current status and future prospects.' New Zealand Journal of
-  #   Marine and Freshwater Research 57(S1):S52-S72.
-  #   DOI: 10.1080/00288330.2023.2197004
+  #   (Removed 4 Dec 2026: "Jeffs A. et al. (2023) Dredge oyster aquaculture
+  #   in New Zealand, NZJMFR 57(S1):S52-S72, DOI 10.1080/00288330.2023.2197004"
+  #   does not exist, and no matching work was found. Real O. chilensis work
+  #   by Jeffs: Jeffs, Hooker & Creese (1997) NZJMFR 31:487-495,
+  #   DOI 10.1080/00288330.1997.9516782; Jeffs & Hickman (2000) Aquaculture
+  #   183:241-253, DOI 10.1016/S0044-8486(99)00297-5.)
   #
   #   SERNAPESCA (2023) Anuario estadistico de pesca y acuicultura.
   #   Subsecretaria de Pesca y Acuicultura, Valparaiso, Chile.
   #
-  #   Paul-Burke K. & Burke J. (2019) 'Using Maori knowledge to assist
-  #   understanding and management of tipa (Ostrea chilensis) in declining
-  #   habitat in Foveaux Strait, New Zealand.' New Zealand Journal of
-  #   Marine and Freshwater Research 53(2):262-276.
-  #   DOI: 10.1080/00288330.2018.1539487
+  #   Michael K.P. (2018) 'Distributions of settlers suggest greater dispersal
+  #   and mixing of Ostrea chilensis larvae in Foveaux Strait, New Zealand.'
+  #   New Zealand Journal of Marine and Freshwater Research 53(2):222-243.
+  #   DOI: 10.1080/00288330.2018.1545677 (distribution only, no tolerances)
+  #   (Corrected 4 Dec 2026: previously cited as "Paul-Burke & Burke (2019)"
+  #   on tipa in Foveaux Strait, which does not exist. The real Paul-Burke et
+  #   al. (2018) NZJMFR 52(4):542-556, DOI 10.1080/00288330.2018.1506487, is
+  #   about kutai (Perna canaliculus), not O. chilensis.)
   #
   # Data quality: LOW -- limited English peer-reviewed tolerance data.
   # Production small (100-400 t/yr in Chile; ~2,000 t from Foveaux Strait NZ
@@ -2965,7 +2997,7 @@
         poor_min    = 4.5, acceptable_min = 5.5,
         acceptable_max = 14.0, absolute_max = 20.0,
         unit = "mg/L",
-        note = "Cold southern hemisphere waters; higher DO saturation expected. Optimal 6-11 mg/L. Source: Avendano & Le Pennec (1997)."
+        note = "Cold southern hemisphere waters; higher DO saturation expected. Optimal 6-11 mg/L. No species-specific source (Avendano & Le Pennec 1997, cited before, is a scallop study)."
       )
     ),
 
@@ -3464,8 +3496,8 @@ get_species_tolerances <- function(species) {
 
   for (nm in names(.species_tolerances)) {
     entry <- .species_tolerances[[nm]]
-    if (grepl(key, tolower(entry$latin_name),   fixed = TRUE) ||
-        grepl(key, tolower(entry$common_name),  fixed = TRUE)) {
+    if (grepl(key, tolower(gsub("[ .]", "_", entry$latin_name)),   fixed = TRUE) ||
+        grepl(key, tolower(gsub("[ .]", "_", entry$common_name)),  fixed = TRUE)) {
       return(entry)
     }
   }
