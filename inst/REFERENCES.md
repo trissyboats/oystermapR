@@ -29,7 +29,7 @@ Pogoda B., Hausen T., Rothe M., Bakker F., Hauser S., Colsoul B., Dureuil M.,
 Krause J. et al. (2023) Come, tell me how you live: Habitat suitability
 analysis for *Ostrea edulis* restoration. *Aquatic Conservation: Marine and
 Freshwater Ecosystems* 33(7):678-695. doi:10.1002/aqc.3928
-(Title, issue and pages corrected in 1.7.0; the DOI was already right.)
+(Title, issue and pages corrected in 1.7.1; the DOI was already right.)
 
 Shelmerdine R.L. & Leslie B. (2009) Defining habitat thresholds for the
 European flat oyster *Ostrea edulis*: a review of available literature.
@@ -122,7 +122,7 @@ pp. 467-513.
 Nell J.A. (1993) Farming the Sydney rock oyster (*Saccostrea commercialis*) in
 Australia. *Reviews in Fisheries Science* 1(2):97-120.
 doi:10.1080/10641269309388537
-(Cited in the notes before 1.7.0 as "Nell 2002"; the 2002 *Reviews in
+(Cited in the notes before 1.7.1 as "Nell 2002"; the 2002 *Reviews in
 Fisheries Science* article once given for it does not exist, and this is the
 probable intended source. Values citing it have not been checked against it.)
 
@@ -134,14 +134,14 @@ doi:10.2983/0730-8000(2007)26[519:IOEAOS]2.0.CO;2
 Dove M.C. & O'Connor W.A. (2007) Salinity and temperature tolerance of
 Sydney rock oysters *Saccostrea glomerata* during early ontogeny. *Journal of
 Shellfish Research* 26(4):939-947. doi:10.2983/0730-8000(2007)26[939:SATTOS]2.0.CO;2
-(Replaces "O'Connor & Heasman (1995)", cited before 1.7.0 for the 26-35 PSU
+(Replaces "O'Connor & Heasman (1995)", cited before 1.7.1 for the 26-35 PSU
 spat optimum: that paper is about scallop larval diets. Dove & O'Connor report
 best spat growth at 35 ppt; the 26-35 PSU range itself is unconfirmed.)
 
 Parker L.M., Ross P.M. & O'Connor W.A. (2011) Populations of the Sydney rock
 oyster, *Saccostrea glomerata*, vary in response to ocean acidification.
 *Marine Biology* 158:689-697. doi:10.1007/s00227-010-1592-4
-(The DOI given before 1.7.0 belonged to an unrelated paper. The 35 C lethal
+(The DOI given before 1.7.1 belonged to an unrelated paper. The 35 C lethal
 limit in the notes has not been checked against this paper.)
 
 ### *Magallana sikamea* (Kumamoto oyster)

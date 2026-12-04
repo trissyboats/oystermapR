@@ -1,16 +1,22 @@
-# oystermapR 1.7.0
+# oystermapR 1.7.1
 
-The first CRAN release since 1.6.0. It includes the 1.6.1 scoring fixes
-(below), which were not released to CRAN on their own.
+A patch release. Tolerance values are unchanged, and results are the same as
+1.7.0 except for *Ostrea edulis* data labelled `goniadella_spisula` (see the
+bug fix below).
 
 ## Evidence review (December 2026)
 
 * `inst/EVIDENCE.csv` lists, for each tolerance value checked, whether a published source supports it, supports a different value, gives only indirect evidence, or was not found, with the source and DOI. Read it with `read.csv(system.file("EVIDENCE.csv", package = "oystermapR"))`.
-* `data_quality` ratings now follow that evidence. No tolerance value changed, so suitability scores are the same; only the rating shown in messages and used by `batch_compare(min_data_quality = )` changes: *Saccostrea glomerata* medium -> low. *Magallana gigas* and *Crassostrea virginica* stay *high*. A second search found same-species sources for their oxygen, salinity and summer-temperature limits and for site variables: temperature optimum, chlorophyll, current, sediment, turbidity and oxygen scoring (15 new rows in `inst/EVIDENCE.csv`).
+* `data_quality` ratings now follow that evidence. No tolerance value changed, so suitability scores are the same; only the rating shown in messages and used by `compare_species(min_data_quality = )` changes: *Saccostrea glomerata* medium -> low. *Magallana gigas* and *Crassostrea virginica* stay *high*. A second search found same-species sources for their oxygen, salinity and summer-temperature limits and for site variables: temperature optimum, chlorophyll, current, sediment, turbidity and oxygen scoring (15 new rows in `inst/EVIDENCE.csv`).
 * **Bug fix (changes results for some data).** In the *O. edulis* `benthic_communities` scores, the Goniadella-Spisula community was keyed as `quiniadella_spisula`, so data using the correct name `goniadella_spisula` scored as unknown (0.5) instead of 1.0. The correct key is added and the old spelling kept as an alias, so data using the old spelling score exactly as before. The example data `sample_survey.csv` now uses the correct spelling (its scores are unchanged).
 * *Ostrea edulis* was reviewed the same way (22 rows added): 13 of 22 values have a direct source, mostly Pogoda et al. (2023), and every exclusion limit is sourced, so it stays *high*. Its citation of Pogoda et al. (2023) is corrected (title, issue and pages). The pH, aragonite and oxygen notes now say their cited sources ("Gazeau et al. 2010", "Newell 2004") could not be found, and give Bamber (1990) its correct journal.
   Rule: *high* needs at least 40% of values supported directly (same or different value) and a source for every exclusion limit; *medium* needs at least one direct source and 60% with some evidence; otherwise *low*. Every checked value counts, including site variables such as fishing, current, sediment and slope.
 * Citations in the tolerance notes corrected: Lenihan & Peterson (1998) is in *Ecological Applications*; "Nell 2002" is Nell (1993); "Bayne et al. 2017" is Bayne (2017) *Biology of Oysters*; the "O'Connor & Heasman 1995", "MDPI 2025", "Wan et al. 2012" and "Avendano & Le Pennec 1997" notes now say the source is unconfirmed or not about this species; the Parker et al. (2011) DOI is fixed. No value changed.
+
+# oystermapR 1.7.0
+
+The first CRAN release since 1.6.0. It includes the 1.6.1 scoring fixes
+(below), which were not released to CRAN on their own.
 
 ## Tidal correction fixes
 
