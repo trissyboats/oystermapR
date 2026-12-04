@@ -24,12 +24,17 @@ content and does not appear for packages checked on CRAN's Linux machines.
 
 - Local macOS 26.6.2 (aarch64-apple-darwin20), R version 4.4.2 (2024-10-31),
   `R CMD check --as-cran` on the built tarball
-- win-builder, R-release: pending
-- win-builder, R-devel: pending
+- win-builder, R 4.6.2 (2026-10-29 ucrt): 1 NOTE (days since last update: 2; see below)
+- win-builder, R Under development (2026-11-17 r90926 ucrt): 1 NOTE (days since last update: 2)
 
 ## Submission notes
 
 This is version 1.7.1, a patch to 1.7.0 (on CRAN since 2 December 2026).
+
+**Why so soon after 1.7.0.** It fixes a scoring bug found after 1.7.0 was
+accepted (a misspelled category key made correctly labelled data score as
+unknown) and corrects published citations that the package's documentation
+and notes gave wrongly. Sorry for the short interval.
 
 - Adds `inst/EVIDENCE.csv`, which lists the published source (or the lack of
   one) behind each checked tolerance value.
