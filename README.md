@@ -1,4 +1,4 @@
-# oystermapR <img src="https://img.shields.io/badge/version-1.7.0-blue" align="right"/>
+# oystermapR <img src="https://img.shields.io/badge/version-1.7.1-blue" align="right"/>
 
 > Predict and map oyster growth suitability from environmental survey data
 
@@ -427,7 +427,7 @@ twice and drop one style on each to show unclassified ground as its own class.
 
 If you use `oystermapR` in published work, please cite:
 
-> Tucker T. (2026). *oystermapR: Predict and Map Oyster Growth Suitability from Environmental Data*. R package version 1.7.0. https://github.com/trissyboats/oystermapR
+> Tucker T. (2026). *oystermapR: Predict and Map Oyster Growth Suitability from Environmental Data*. R package version 1.7.1. https://github.com/trissyboats/oystermapR
 
 ---
 

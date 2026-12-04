@@ -152,7 +152,7 @@
         type = "categorical",
         scores = c(
           # Goniadella-Spisula community (Pogoda et al. 2023, Table 1). The key
-          # was misspelled "quiniadella_spisula" before 1.7.0; that spelling
+          # was misspelled "quiniadella_spisula" before 1.7.1; that spelling
           # is kept as an alias so existing data still scores the same.
           "goniadella_spisula" = 1.00, "quiniadella_spisula" = 1.00,
           "chlamys_opercularis" = 0.90,
