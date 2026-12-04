@@ -24,8 +24,8 @@ content and does not appear for packages checked on CRAN's Linux machines.
 
 - Local macOS 26.6.2 (aarch64-apple-darwin20), R version 4.4.2 (2024-10-31),
   `R CMD check --as-cran` on the built tarball
-- win-builder, R 4.6.2 (2026-10-29 ucrt): 1 NOTE (days since last update: 2; see below)
-- win-builder, R Under development (2026-11-17 r90926 ucrt): 1 NOTE (days since last update: 2)
+- win-builder, R-release: pending (rerun after two more fixes; the earlier run gave 1 NOTE, days since last update)
+- win-builder, R-devel: pending (earlier run: same single NOTE)
 
 ## Submission notes
 
@@ -33,7 +33,7 @@ This is version 1.7.1, a patch to 1.7.0 (on CRAN since 2 December 2026).
 
 **Why so soon after 1.7.0.** It fixes a scoring bug found after 1.7.0 was
 accepted (a misspelled category key made correctly labelled data score as
-unknown) and corrects published citations that the package's documentation
+unknown), two more errors found since (see below), and corrects published citations that the package's documentation
 and notes gave wrongly. Sorry for the short interval.
 
 - Adds `inst/EVIDENCE.csv`, which lists the published source (or the lack of
@@ -45,6 +45,9 @@ and notes gave wrongly. Sorry for the short interval.
   The correct key is added and the old spelling kept as an alias.
 - The `data_quality` label of one species changes (medium -> low), which
   affects only `compare_species(min_data_quality = )` filtering.
+- `assess_gear_feasibility()` reversed the sign of depth against its own
+  documentation; `sensitivity_analysis()` scored categorical background
+  variables as unknown. Both are fixed; suitability scores are unchanged.
 
 No tolerance values, functions, arguments or dependencies change.
 

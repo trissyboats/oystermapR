@@ -133,7 +133,9 @@ assess_gear_feasibility <- function(result,
     # Depth check
     if (has_depth) {
       d <- result[[depth_col]]
-      d_adj <- -d  # depth column: positive = below surface; convert to depth below CD
+      # Depth below chart datum, positive = subtidal (as documented). This
+      # used to be negated, so every subtidal point failed every gear type.
+      d_adj <- d
       depth_ok <- !is.na(d_adj) & d_adj >= spec$depth_min & d_adj <= spec$depth_max
       depth_score <- ifelse(
         is.na(d_adj), 0.5,
