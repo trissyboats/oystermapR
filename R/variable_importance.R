@@ -365,8 +365,18 @@ sensitivity_analysis <- function(predicted,
       cands   <- c(v, tolower(v))
       col_hit <- names(predicted)[col_lwr %in% cands]
       if (length(col_hit) > 0 && v != variable) {
-        vals <- as.numeric(predicted[[col_hit[1]]])
-        bg_row[[v]] <- median(vals, na.rm = TRUE)
+        if (identical(tols$scored[[v]]$type, "categorical")) {
+          # Categorical variables: the most common category. Taking a
+          # numeric median turned them into NA, which then scored as
+          # "unknown".
+          vals <- as.character(predicted[[col_hit[1]]])
+          vals <- vals[!is.na(vals) & nzchar(vals)]
+          if (length(vals) > 0)
+            bg_row[[v]] <- names(which.max(table(vals)))
+        } else {
+          vals <- as.numeric(predicted[[col_hit[1]]])
+          bg_row[[v]] <- median(vals, na.rm = TRUE)
+        }
       }
     }
   } else {

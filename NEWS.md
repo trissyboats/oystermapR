@@ -4,6 +4,19 @@ A patch release. Tolerance values are unchanged, and results are the same as
 1.7.0 except for *Ostrea edulis* data labelled `goniadella_spisula` (see the
 bug fix below).
 
+## Fixes
+
+* `assess_gear_feasibility()` reversed the sign of depth, although its
+  documentation (and the rest of the package) uses positive = subtidal. Every
+  subtidal location failed every subtidal gear type. Gear results change;
+  suitability scores do not.
+* `sensitivity_analysis()` took the numeric median of categorical variables
+  (sediment type, benthic community, biotope) for its background row. That
+  gave NA (with a coercion warning), which was then scored as "unknown" (0.5).
+  It now uses the most common category.
+  Partial-dependence curves change for species with categorical variables;
+  suitability scores do not.
+
 ## Evidence review (December 2026)
 
 * `inst/EVIDENCE.csv` lists, for each tolerance value checked, whether a published source supports it, supports a different value, gives only indirect evidence, or was not found, with the source and DOI. Read it with `read.csv(system.file("EVIDENCE.csv", package = "oystermapR"))`.
