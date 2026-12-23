@@ -1,3 +1,21 @@
+## Resubmission
+
+This is 1.7.1 again. The first submission (4 December) was cancelled on
+11 December for lack of a reply to the question about update frequency: my
+reply went to Uwe Ligges only and not to CRAN-submissions, my mistake. The
+reply, repeated here:
+
+**Why this update cannot wait for the usual interval.** After 1.7.0 was
+accepted I found a typo in a tolerance category key for the package's main
+species, *Ostrea edulis* (`quiniadella_spisula` for the benthic community
+key). Survey data using the correct name scored as "unknown" (0.5) instead
+of its real score, so results for the most commonly analysed species could
+be wrong. 1.7.1 adds the correct key (keeping the misspelling as an alias)
+and fixes two smaller errors found since. It also corrects published
+citations in the documentation, which matters because the package is cited
+in a paper now in submission. No tolerance values, functions, arguments or
+dependencies change.
+
 ## R CMD check results
 
 0 errors | 0 warnings | 3 notes
@@ -24,18 +42,15 @@ content and does not appear for packages checked on CRAN's Linux machines.
 
 - Local macOS 26.6.2 (aarch64-apple-darwin20), R version 4.4.2 (2024-10-31),
   `R CMD check --as-cran` on the built tarball
-- win-builder, R 4.6.2 (2026-10-29 ucrt): 1 NOTE (days since last update: 2; see below)
-- win-builder, R Under development (2026-11-17 r90926 ucrt): 1 NOTE (days since last update: 2)
+- win-builder, R-release: TO RE-RUN before resubmitting (January 2027)
+- win-builder, R-devel: TO RE-RUN before resubmitting (January 2027)
 
 ## Submission notes
 
 This is version 1.7.1, a patch to 1.7.0 (on CRAN since 2 December 2026).
 
-**Why so soon after 1.7.0.** It fixes a scoring bug found after 1.7.0 was
-accepted (a misspelled category key made correctly labelled data score as
-unknown) and two more errors found since (see below), and it corrects
-published citations that the package's documentation and notes gave wrongly.
-Sorry for the short interval.
+The reason for the short interval is given under Resubmission above.
+Changes:
 
 - Adds `inst/EVIDENCE.csv`, which lists the published source (or the lack of
   one) behind each checked tolerance value.
